@@ -3875,7 +3875,7 @@ function LZNLib:CreateWindow(options)
             return image
         end
         addUMACorner("UMATopCorner", 108804305478512, Vector2.new(0.5, 0.5), UDim2.new(0, 2, 0, 2))
-        addUMACorner("UMABottomCorner", 131148058397719, Vector2.new(0.5, 0.5), UDim2.new(1, -2, 1, -2))
+        addUMACorner("UMABottomCorner", 131148058397719, Vector2.new(0.5, 0.5), UDim2.new(1, -2, 1, -19))
 
         local gridPanel = Instance.new("Frame")
         gridPanel.Name = "GridPanel"
@@ -3890,9 +3890,10 @@ function LZNLib:CreateWindow(options)
 
         local grid = Instance.new("UIGridLayout")
         grid.CellPadding = UDim2.fromOffset(7, 7)
-        grid.CellSize = UDim2.new(1 / columns, -((columns - 1) * 7 / columns) - 8, 0, 36)
+        grid.CellSize = UDim2.new(1 / columns, -((16 + (columns - 1) * 7) / columns), 0, 36)
         grid.SortOrder = Enum.SortOrder.LayoutOrder
         grid.Parent = gridPanel
+        gridPanel.ClipsDescendants = true
         local pad = Instance.new("UIPadding")
         pad.PaddingTop = UDim.new(0, 8)
         pad.PaddingLeft = UDim.new(0, 8)
@@ -3970,7 +3971,7 @@ function LZNLib:CreateWindow(options)
             isOpen = not isOpen
             PlayMultiDropdownEvent("rbxassetid://76277325312027")
             TweenService:Create(wrapper, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Size = UDim2.new(1, 0, 0, isOpen and (46 + panelHeight) or 42)
+                Size = UDim2.new(1, 0, 0, isOpen and (46 + panelHeight + 20) or 42)
             }):Play()
             TweenService:Create(gridPanel, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                 Size = UDim2.new(1, 0, 0, isOpen and panelHeight or 0)
