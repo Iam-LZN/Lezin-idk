@@ -2634,9 +2634,29 @@ function LZNLib:CreateWindow(options)
             Instance.new("UICorner", itemBtn).CornerRadius = UDim.new(0, 7)
             AddClickEffect(itemBtn)
 
+            local hasItemIcon = type(cfg.GetIcon) == "function"
+            local itemIcon
+            if hasItemIcon then
+                local okIcon, iconValue = pcall(cfg.GetIcon, item)
+                if okIcon and type(iconValue) == "string" and iconValue ~= "" then
+                    itemIcon = Instance.new("ImageLabel")
+                    itemIcon.Name = "OptionIcon"
+                    itemIcon.Size = UDim2.fromOffset(22, 22)
+                    itemIcon.Position = UDim2.new(0, 7, 0.5, -11)
+                    itemIcon.BackgroundTransparency = 1
+                    itemIcon.Image = iconValue
+                    itemIcon.ScaleType = Enum.ScaleType.Crop
+                    itemIcon.ZIndex = 27
+                    itemIcon.Parent = itemBtn
+                    local iconCorner = Instance.new("UICorner")
+                    iconCorner.CornerRadius = UDim.new(1, 0)
+                    iconCorner.Parent = itemIcon
+                end
+            end
+
             local checkBox = Instance.new("Frame")
             checkBox.Size = UDim2.new(0, 14, 0, 14)
-            checkBox.Position = UDim2.new(0, 8, 0.5, -7)
+            checkBox.Position = UDim2.new(0, itemIcon and 34 or 8, 0.5, -7)
             checkBox.BackgroundColor3 = Color3.fromRGB(28, 36, 52)
             checkBox.ZIndex = 27
             checkBox.Parent = itemBtn
@@ -2644,8 +2664,8 @@ function LZNLib:CreateWindow(options)
             AddGlow(checkBox, accentColor, 1, 0.35)
 
             local itemLbl = Instance.new("TextLabel")
-            itemLbl.Size = UDim2.new(1, -30, 1, 0)
-            itemLbl.Position = UDim2.new(0, 28, 0, 0)
+            itemLbl.Size = UDim2.new(1, itemIcon and -62 or -30, 1, 0)
+            itemLbl.Position = UDim2.new(0, itemIcon and 54 or 28, 0, 0)
             itemLbl.BackgroundTransparency = 1
             itemLbl.Text = key
             itemLbl.TextColor3 = Color3.fromRGB(215, 232, 250)
@@ -2910,6 +2930,12 @@ function LZNLib:CreateWindow(options)
         function tab:AddSlider(cfg) return withPage("AddSlider", cfg) end
         function tab:AddDropdown(cfg) return withPage("AddDropdown", cfg) end
         function tab:AddMultiDropdown(cfg) return withPage("AddMultiDropdown", cfg) end
+        function tab:AddIconPlyrdropdown(cfg) return withPage("AddIconPlyrdropdown", cfg) end
+        function tab:addIconPlyrdropdown(cfg) return withPage("AddIconPlyrdropdown", cfg) end
+        function tab:AddLezinUMAdropdown(cfg) return withPage("AddLezinUMAdropdown", cfg) end
+        function tab:addLezinUMAdropdown(cfg) return withPage("AddLezinUMAdropdown", cfg) end
+        function tab:AddAllFECB(cfg) return withPage("AddAllFECB", cfg) end
+        function tab:addAllFECB(cfg) return withPage("AddAllFECB", cfg) end
         function tab:AddAudioPlayer(cfg) return withPage("AddAudioPlayer", cfg) end
         function tab:AddKeybind(cfg) return withPage("AddKeybind", cfg) end
         function tab:AddColorPicker(cfg) return withPage("AddColorPicker", cfg) end
@@ -3007,6 +3033,12 @@ function LZNLib:CreateWindow(options)
         function section:AddSlider(cfg) return sectionCall("AddSlider", cfg) end
         function section:AddDropdown(cfg) return sectionCall("AddDropdown", cfg) end
         function section:AddMultiDropdown(cfg) return sectionCall("AddMultiDropdown", cfg) end
+        function section:AddIconPlyrdropdown(cfg) return sectionCall("AddIconPlyrdropdown", cfg) end
+        function section:addIconPlyrdropdown(cfg) return sectionCall("AddIconPlyrdropdown", cfg) end
+        function section:AddLezinUMAdropdown(cfg) return sectionCall("AddLezinUMAdropdown", cfg) end
+        function section:addLezinUMAdropdown(cfg) return sectionCall("AddLezinUMAdropdown", cfg) end
+        function section:AddAllFECB(cfg) return sectionCall("AddAllFECB", cfg) end
+        function section:addAllFECB(cfg) return sectionCall("AddAllFECB", cfg) end
         function section:AddAudioPlayer(cfg) return sectionCall("AddAudioPlayer", cfg) end
         function section:AddKeybind(cfg) return sectionCall("AddKeybind", cfg) end
         function section:AddColorPicker(cfg) return sectionCall("AddColorPicker", cfg) end
@@ -3714,6 +3746,258 @@ function LZNLib:CreateWindow(options)
         function handle:SetVisible(v) row.Visible = v == true end
         return handle
     end
+
+
+    -- Dropdown multi-select de jogadores: avatar ao lado do nome e retorno dos objetos Player.
+    function Window:AddIconPlyrdropdown(cfg)
+        cfg = cfg or {}
+        local playerByName = {}
+        local playerItems = {}
+        for _, player in ipairs(Players:GetPlayers()) do
+            playerByName[player.Name] = player
+            table.insert(playerItems, player.Name)
+        end
+
+        local userCfg = {}
+        for k, v in pairs(cfg) do userCfg[k] = v end
+        userCfg.Text = cfg.Text or "Players"
+        userCfg.Options = playerItems
+        userCfg.GetIcon = function(playerName)
+            local player = playerByName[tostring(playerName)]
+            if not player then return nil end
+            return "rbxthumb://type=AvatarHeadShot&id=" .. tostring(player.UserId) .. "&w=48&h=48"
+        end
+
+        local originalCallback = cfg.Callback
+        userCfg.Callback = function(selectedNames, changedName, isSelected)
+            local selectedPlayers = {}
+            for _, playerName in ipairs(selectedNames) do
+                local player = playerByName[tostring(playerName)]
+                if player then table.insert(selectedPlayers, player) end
+            end
+            local changedPlayer = playerByName[tostring(changedName)]
+            SafeCallback(originalCallback, selectedPlayers, changedPlayer, isSelected)
+        end
+
+        local defaults = {}
+        for _, value in ipairs(type(cfg.Default) == "table" and cfg.Default or {}) do
+            if typeof(value) == "Instance" and value:IsA("Player") then
+                table.insert(defaults, value.Name)
+            else
+                table.insert(defaults, tostring(value))
+            end
+        end
+        userCfg.Default = defaults
+        return self:AddMultiDropdown(userCfg)
+    end
+
+    -- Dropdown UMA: opções em grade, com ícone da Manhattan Cafe no cabeçalho.
+    function Window:AddLezinUMAdropdown(cfg)
+        cfg = cfg or {}
+        local label = tostring(cfg.Text or "Manhattan Cafe")
+        local options = cfg.Options or {}
+        local columns = math.clamp(tonumber(cfg.Columns) or 2, 1, 4)
+        local selected = {}
+        for _, value in ipairs(cfg.Default or {}) do selected[tostring(value)] = true end
+
+        local function selectedList()
+            local out = {}
+            for _, value in ipairs(options) do
+                if selected[tostring(value)] then table.insert(out, value) end
+            end
+            return out
+        end
+
+        local wrapper = Instance.new("Frame")
+        wrapper.Name = "LezinUMADropdown"
+        wrapper.Size = UDim2.new(1, 0, 0, 42)
+        wrapper.BackgroundTransparency = 1
+        wrapper.LayoutOrder = NextOrder()
+        wrapper.ClipsDescendants = true
+        wrapper.ZIndex = 30
+        wrapper.Parent = ActiveContainer
+
+        local head = Instance.new("TextButton")
+        head.Name = "Header"
+        head.Size = UDim2.new(1, 0, 0, 42)
+        head.BackgroundColor3 = Color3.fromRGB(22, 18, 27)
+        head.Text = ""
+        head.AutoButtonColor = false
+        head.ZIndex = 31
+        head.Parent = wrapper
+        Instance.new("UICorner", head).CornerRadius = UDim.new(0, 11)
+        AddGlow(head, accentColor, 1.4, 0.28)
+        AddClickEffect(head)
+
+        local title = Instance.new("TextLabel")
+        title.BackgroundTransparency = 1
+        title.Position = UDim2.fromOffset(12, 0)
+        title.Size = UDim2.new(1, -100, 1, 0)
+        title.Font = Enum.Font.GothamBold
+        title.TextSize = 11
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.TextColor3 = Color3.fromRGB(255, 235, 218)
+        title.ZIndex = 32
+        title.Parent = head
+
+        local cafeIcon = Instance.new("ImageLabel")
+        cafeIcon.Name = "ManhattanCafeIcon"
+        cafeIcon.BackgroundTransparency = 1
+        cafeIcon.AnchorPoint = Vector2.new(1, 0.5)
+        cafeIcon.Position = UDim2.new(1, -12, 0.5, 0)
+        cafeIcon.Size = UDim2.fromOffset(30, 30)
+        cafeIcon.Image = tostring(cfg.Icon or "rbxassetid://91721602970623")
+        cafeIcon.ScaleType = Enum.ScaleType.Fit
+        cafeIcon.ZIndex = 33
+        cafeIcon.Parent = head
+
+        local gridPanel = Instance.new("Frame")
+        gridPanel.Name = "GridPanel"
+        gridPanel.Position = UDim2.fromOffset(0, 46)
+        gridPanel.Size = UDim2.new(1, 0, 0, 0)
+        gridPanel.BackgroundColor3 = Color3.fromRGB(15, 13, 20)
+        gridPanel.BackgroundTransparency = 0.04
+        gridPanel.ZIndex = 31
+        gridPanel.Parent = wrapper
+        Instance.new("UICorner", gridPanel).CornerRadius = UDim.new(0, 11)
+        AddGlow(gridPanel, accentColor, 1.2, 0.35)
+
+        local grid = Instance.new("UIGridLayout")
+        grid.CellPadding = UDim2.fromOffset(7, 7)
+        grid.CellSize = UDim2.new(1 / columns, -((columns - 1) * 7 / columns) - 8, 0, 36)
+        grid.SortOrder = Enum.SortOrder.LayoutOrder
+        grid.Parent = gridPanel
+        local pad = Instance.new("UIPadding")
+        pad.PaddingTop = UDim.new(0, 8)
+        pad.PaddingLeft = UDim.new(0, 8)
+        pad.PaddingRight = UDim.new(0, 8)
+        pad.PaddingBottom = UDim.new(0, 8)
+        pad.Parent = gridPanel
+
+        local buttons = {}
+        local function refresh()
+            title.Text = label .. "  ·  " .. tostring(#selectedList()) .. " selecionados"
+            for _, entry in ipairs(buttons) do
+                local active = selected[entry.key] == true
+                entry.button.BackgroundColor3 = active and Color3.fromRGB(94, 58, 65) or Color3.fromRGB(30, 25, 34)
+                entry.stroke.Color = active and Color3.fromRGB(255, 190, 160) or accentColor
+                entry.mark.Visible = active
+                entry.text.TextColor3 = active and Color3.fromRGB(255, 224, 204) or Color3.fromRGB(224, 218, 232)
+            end
+        end
+
+        for index, option in ipairs(options) do
+            local key = tostring(option)
+            local button = Instance.new("TextButton")
+            button.Name = "GridOption_" .. tostring(index)
+            button.LayoutOrder = index
+            button.Text = ""
+            button.AutoButtonColor = false
+            button.BackgroundColor3 = Color3.fromRGB(30, 25, 34)
+            button.ZIndex = 32
+            button.Parent = gridPanel
+            Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+            local stroke = Instance.new("UIStroke")
+            stroke.Color = accentColor
+            stroke.Transparency = 0.45
+            stroke.Thickness = 1
+            stroke.Parent = button
+
+            local optionText = Instance.new("TextLabel")
+            optionText.BackgroundTransparency = 1
+            optionText.Position = UDim2.fromOffset(8, 0)
+            optionText.Size = UDim2.new(1, -30, 1, 0)
+            optionText.Font = Enum.Font.GothamSemibold
+            optionText.TextSize = 10
+            optionText.TextXAlignment = Enum.TextXAlignment.Left
+            optionText.TextTruncate = Enum.TextTruncate.AtEnd
+            optionText.Text = key
+            optionText.TextColor3 = Color3.fromRGB(224, 218, 232)
+            optionText.ZIndex = 33
+            optionText.Parent = button
+
+            local mark = Instance.new("TextLabel")
+            mark.BackgroundTransparency = 1
+            mark.AnchorPoint = Vector2.new(1, 0.5)
+            mark.Position = UDim2.new(1, -7, 0.5, 0)
+            mark.Size = UDim2.fromOffset(16, 18)
+            mark.Font = Enum.Font.GothamBlack
+            mark.Text = "✓"
+            mark.TextSize = 13
+            mark.TextColor3 = Color3.fromRGB(255, 205, 170)
+            mark.ZIndex = 34
+            mark.Parent = button
+            table.insert(buttons, {key = key, button = button, stroke = stroke, text = optionText, mark = mark})
+
+            button.MouseButton1Click:Connect(function()
+                selected[key] = not selected[key]
+                PlayMultiDropdownEvent("rbxassetid://117649901456711")
+                refresh()
+                SafeCallback(cfg.Callback, selectedList(), option, selected[key] == true)
+            end)
+        end
+
+        local isOpen = false
+        local rows = math.ceil(#options / columns)
+        local panelHeight = rows > 0 and (rows * 43 + 16) or 42
+        head.MouseButton1Click:Connect(function()
+            isOpen = not isOpen
+            PlayMultiDropdownEvent("rbxassetid://17208372272")
+            TweenService:Create(wrapper, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+                Size = UDim2.new(1, 0, 0, isOpen and (46 + panelHeight) or 42)
+            }):Play()
+            TweenService:Create(gridPanel, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+                Size = UDim2.new(1, 0, 0, isOpen and panelHeight or 0)
+            }):Play()
+        end)
+
+        refresh()
+        local object = {Instance = wrapper}
+        function object:GetSelected() return selectedList() end
+        function object:GetValue() return selectedList() end
+        function object:SetSelected(values)
+            selected = {}
+            for _, value in ipairs(values or {}) do selected[tostring(value)] = true end
+            refresh()
+        end
+        function object:SetValue(values) self:SetSelected(values) end
+        function object:SetVisible(value) wrapper.Visible = value == true end
+        function object:Destroy() if wrapper and wrapper.Parent then wrapper:Destroy() end end
+        return object
+    end
+
+    -- Fábrica/despachante: cria somente o componente explicitamente pedido pelo autor/IA.
+    function Window:AddAllFECB(cfg)
+        cfg = cfg or {}
+        local rawKind = tostring(cfg.Type or cfg.Component or "")
+        local kind = rawKind:lower():gsub("[%s_%-]", "")
+        local methods = {
+            button = "AddButton",
+            minibutton = "AddButton",
+            toggle = "AddToggle",
+            player = "AddIconPlyrdropdown",
+            playericon = "AddIconPlyrdropdown",
+            playerdropdown = "AddIconPlyrdropdown",
+            textbox = "AddTextBox",
+            input = "AddTextBox",
+            dropdown = "AddDropdown",
+            multiselect = "AddMultiDropdown",
+            multidropdown = "AddMultiDropdown",
+            slider = "AddSlider",
+            lezinumadropdown = "AddLezinUMAdropdown",
+            umadropdown = "AddLezinUMAdropdown"
+        }
+        local method = methods[kind]
+        if not method or type(self[method]) ~= "function" then
+            warn("[LZN Library] AddAllFECB: informe Type com um componente válido.")
+            return nil
+        end
+        local componentCfg = cfg.Config or cfg.Settings or {}
+        return self[method](self, componentCfg)
+    end
+    function Window:addAllFECB(cfg) return self:AddAllFECB(cfg) end
+    function Window:addIconPlyrdropdown(cfg) return self:AddIconPlyrdropdown(cfg) end
+    function Window:addLezinUMAdropdown(cfg) return self:AddLezinUMAdropdown(cfg) end
 
     function Window:AddMultiSelect(cfg) return self:AddMultiDropdown(cfg) end
     function Window:SetTheme(name) return ThemeManager:Apply(name) end
