@@ -2934,8 +2934,12 @@ function LZNLib:CreateWindow(options)
         function tab:addIconPlyrdropdown(cfg) return withPage("AddIconPlyrdropdown", cfg) end
         function tab:AddLezinUMAdropdown(cfg) return withPage("AddLezinUMAdropdown", cfg) end
         function tab:addLezinUMAdropdown(cfg) return withPage("AddLezinUMAdropdown", cfg) end
-        function tab:AddAllFECB(cfg) return withPage("AddAllFECB", cfg) end
-        function tab:addAllFECB(cfg) return withPage("AddAllFECB", cfg) end
+        function tab:AddUMAtiselect(cfg) return withPage("AddUMAtiselect", cfg) end
+        function tab:addUMAtiselect(cfg) return withPage("AddUMAtiselect", cfg) end
+        function tab:AddAllFCdropdown(cfg) return withPage("AddAllFCdropdown", cfg) end
+        function tab:addAllFCdropdown(cfg) return withPage("AddAllFCdropdown", cfg) end
+        function tab:AddAllFECB(cfg) return withPage("AddAllFCdropdown", cfg) end
+        function tab:addAllFECB(cfg) return withPage("AddAllFCdropdown", cfg) end
         function tab:AddAudioPlayer(cfg) return withPage("AddAudioPlayer", cfg) end
         function tab:AddKeybind(cfg) return withPage("AddKeybind", cfg) end
         function tab:AddColorPicker(cfg) return withPage("AddColorPicker", cfg) end
@@ -3037,8 +3041,12 @@ function LZNLib:CreateWindow(options)
         function section:addIconPlyrdropdown(cfg) return sectionCall("AddIconPlyrdropdown", cfg) end
         function section:AddLezinUMAdropdown(cfg) return sectionCall("AddLezinUMAdropdown", cfg) end
         function section:addLezinUMAdropdown(cfg) return sectionCall("AddLezinUMAdropdown", cfg) end
-        function section:AddAllFECB(cfg) return sectionCall("AddAllFECB", cfg) end
-        function section:addAllFECB(cfg) return sectionCall("AddAllFECB", cfg) end
+        function section:AddUMAtiselect(cfg) return sectionCall("AddUMAtiselect", cfg) end
+        function section:addUMAtiselect(cfg) return sectionCall("AddUMAtiselect", cfg) end
+        function section:AddAllFCdropdown(cfg) return sectionCall("AddAllFCdropdown", cfg) end
+        function section:addAllFCdropdown(cfg) return sectionCall("AddAllFCdropdown", cfg) end
+        function section:AddAllFECB(cfg) return sectionCall("AddAllFCdropdown", cfg) end
+        function section:addAllFECB(cfg) return sectionCall("AddAllFCdropdown", cfg) end
         function section:AddAudioPlayer(cfg) return sectionCall("AddAudioPlayer", cfg) end
         function section:AddKeybind(cfg) return sectionCall("AddKeybind", cfg) end
         function section:AddColorPicker(cfg) return sectionCall("AddColorPicker", cfg) end
@@ -3813,7 +3821,7 @@ function LZNLib:CreateWindow(options)
         wrapper.Size = UDim2.new(1, 0, 0, 42)
         wrapper.BackgroundTransparency = 1
         wrapper.LayoutOrder = NextOrder()
-        wrapper.ClipsDescendants = true
+        wrapper.ClipsDescendants = false
         wrapper.ZIndex = 30
         wrapper.Parent = ActiveContainer
 
@@ -3850,6 +3858,24 @@ function LZNLib:CreateWindow(options)
         cafeIcon.ScaleType = Enum.ScaleType.Fit
         cafeIcon.ZIndex = 33
         cafeIcon.Parent = head
+
+        -- Arte UMA nos cantos: acompanha a dropdown e fica parcialmente para fora.
+        local function addUMACorner(name, asset, anchor, position)
+            local image = Instance.new("ImageLabel")
+            image.Name = name
+            image.BackgroundTransparency = 1
+            image.AnchorPoint = anchor
+            image.Position = position
+            image.Size = UDim2.fromOffset(38, 38)
+            image.Image = "rbxassetid://" .. tostring(asset)
+            image.ScaleType = Enum.ScaleType.Fit
+            image.Active = false
+            image.ZIndex = 60
+            image.Parent = wrapper
+            return image
+        end
+        addUMACorner("UMATopCorner", 108804305478512, Vector2.new(0.5, 0.5), UDim2.new(0, 2, 0, 2))
+        addUMACorner("UMABottomCorner", 131148058397719, Vector2.new(0.5, 0.5), UDim2.new(1, -2, 1, -2))
 
         local gridPanel = Instance.new("Frame")
         gridPanel.Name = "GridPanel"
@@ -3942,7 +3968,7 @@ function LZNLib:CreateWindow(options)
         local panelHeight = rows > 0 and (rows * 43 + 16) or 42
         head.MouseButton1Click:Connect(function()
             isOpen = not isOpen
-            PlayMultiDropdownEvent("rbxassetid://17208372272")
+            PlayMultiDropdownEvent("rbxassetid://76277325312027")
             TweenService:Create(wrapper, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                 Size = UDim2.new(1, 0, 0, isOpen and (46 + panelHeight) or 42)
             }):Play()
@@ -3967,7 +3993,7 @@ function LZNLib:CreateWindow(options)
     end
 
     -- Fábrica/despachante: cria somente o componente explicitamente pedido pelo autor/IA.
-    function Window:AddAllFECB(cfg)
+    function Window:AddAllFCdropdown(cfg)
         cfg = cfg or {}
         local rawKind = tostring(cfg.Type or cfg.Component or "")
         local kind = rawKind:lower():gsub("[%s_%-]", "")
@@ -3985,17 +4011,24 @@ function LZNLib:CreateWindow(options)
             multidropdown = "AddMultiDropdown",
             slider = "AddSlider",
             lezinumadropdown = "AddLezinUMAdropdown",
-            umadropdown = "AddLezinUMAdropdown"
+            umadropdown = "AddLezinUMAdropdown",
+            umatiselect = "AddUMAtiselect"
         }
         local method = methods[kind]
         if not method or type(self[method]) ~= "function" then
-            warn("[LZN Library] AddAllFECB: informe Type com um componente válido.")
+            warn("[LZN Library] AddAllFCdropdown: informe Type com um componente válido.")
             return nil
         end
         local componentCfg = cfg.Config or cfg.Settings or {}
         return self[method](self, componentCfg)
     end
-    function Window:addAllFECB(cfg) return self:AddAllFECB(cfg) end
+    -- A UMA Tiselect reutiliza o visual em grade da UMA e mantém seleção múltipla.
+    function Window:AddUMAtiselect(cfg) return self:AddLezinUMAdropdown(cfg) end
+    function Window:addUMAtiselect(cfg) return self:AddUMAtiselect(cfg) end
+    function Window:addAllFCdropdown(cfg) return self:AddAllFCdropdown(cfg) end
+    -- Compatibilidade com scripts antigos que ainda chamam o nome anterior.
+    function Window:AddAllFECB(cfg) return self:AddAllFCdropdown(cfg) end
+    function Window:addAllFECB(cfg) return self:AddAllFCdropdown(cfg) end
     function Window:addIconPlyrdropdown(cfg) return self:AddIconPlyrdropdown(cfg) end
     function Window:addLezinUMAdropdown(cfg) return self:AddLezinUMAdropdown(cfg) end
 
