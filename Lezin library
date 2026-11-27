@@ -3799,14 +3799,22 @@ function LZNLib:CreateWindow(options)
         return self:AddMultiDropdown(userCfg)
     end
 
-    -- Dropdown UMA: opções em grade, com ícone da Manhattan Cafe no cabeçalho.
-    function Window:AddLezinUMAdropdown(cfg)
+    -- Dropdowns UMA em grade: modo normal (seleção única) e Tiselect (múltipla).
+    local function CreateUMAGridDropdown(window, cfg, multiSelect)
         cfg = cfg or {}
         local label = tostring(cfg.Text or "Manhattan Cafe")
         local options = cfg.Options or {}
-        local columns = math.clamp(tonumber(cfg.Columns) or 2, 1, 4)
+        local columns = math.clamp(tonumber(cfg.Columns) or 3, 1, 4)
         local selected = {}
-        for _, value in ipairs(cfg.Default or {}) do selected[tostring(value)] = true end
+        local defaultValues = cfg.Default
+        if multiSelect then
+            for _, value in ipairs(type(defaultValues) == "table" and defaultValues or {}) do
+                selected[tostring(value)] = true
+            end
+        elseif defaultValues ~= nil then
+            if type(defaultValues) == "table" then defaultValues = defaultValues[1] end
+            selected[tostring(defaultValues)] = true
+        end
 
         local function selectedList()
             local out = {}
@@ -3815,9 +3823,13 @@ function LZNLib:CreateWindow(options)
             end
             return out
         end
+        local function selectedValue()
+            local values = selectedList()
+            return multiSelect and values or values[1]
+        end
 
         local wrapper = Instance.new("Frame")
-        wrapper.Name = "LezinUMADropdown"
+        wrapper.Name = multiSelect and "LezinUMATiselect" or "LezinUMAGridDropdown"
         wrapper.Size = UDim2.new(1, 0, 0, 42)
         wrapper.BackgroundTransparency = 1
         wrapper.LayoutOrder = NextOrder()
@@ -3840,26 +3852,28 @@ function LZNLib:CreateWindow(options)
         local title = Instance.new("TextLabel")
         title.BackgroundTransparency = 1
         title.Position = UDim2.fromOffset(12, 0)
-        title.Size = UDim2.new(1, -100, 1, 0)
+        title.Size = UDim2.new(1, -76, 1, 0)
         title.Font = Enum.Font.GothamBold
         title.TextSize = 11
         title.TextXAlignment = Enum.TextXAlignment.Left
         title.TextColor3 = Color3.fromRGB(255, 235, 218)
-        title.ZIndex = 32
+        title.ZIndex = 34
         title.Parent = head
 
-        local cafeIcon = Instance.new("ImageLabel")
-        cafeIcon.Name = "ManhattanCafeIcon"
-        cafeIcon.BackgroundTransparency = 1
-        cafeIcon.AnchorPoint = Vector2.new(1, 0.5)
-        cafeIcon.Position = UDim2.new(1, -12, 0.5, 0)
-        cafeIcon.Size = UDim2.fromOffset(30, 30)
-        cafeIcon.Image = tostring(cfg.Icon or "rbxassetid://91721602970623")
-        cafeIcon.ScaleType = Enum.ScaleType.Fit
-        cafeIcon.ZIndex = 33
-        cafeIcon.Parent = head
+        -- A imagem principal fica centralizada no cabeçalho, não no canto.
+        local centerIcon = Instance.new("ImageLabel")
+        centerIcon.Name = "UMACenterImage"
+        centerIcon.BackgroundTransparency = 1
+        centerIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+        centerIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+        centerIcon.Size = UDim2.fromOffset(32, 32)
+        centerIcon.Image = tostring(cfg.Icon or "rbxassetid://91721602970623")
+        centerIcon.ScaleType = Enum.ScaleType.Fit
+        centerIcon.Active = false
+        centerIcon.ZIndex = 33
+        centerIcon.Parent = head
 
-        -- Arte UMA nos cantos: acompanha a dropdown e fica parcialmente para fora.
+        -- As artes decorativas ficam nas pontas opostas e acompanham o wrapper.
         local function addUMACorner(name, asset, anchor, position)
             local image = Instance.new("ImageLabel")
             image.Name = name
@@ -3874,8 +3888,8 @@ function LZNLib:CreateWindow(options)
             image.Parent = wrapper
             return image
         end
-        addUMACorner("UMATopCorner", 108804305478512, Vector2.new(0.5, 0.5), UDim2.new(0, 2, 0, 2))
-        addUMACorner("UMABottomCorner", 131148058397719, Vector2.new(0.5, 0.5), UDim2.new(1, -2, 1, -19))
+        addUMACorner("UMATopCorner", 108804305478512, Vector2.new(0.5, 0.5), UDim2.new(0, -2, 0, 1))
+        addUMACorner("UMABottomCorner", 131148058397719, Vector2.new(0.5, 0.5), UDim2.new(1, 2, 1, -2))
 
         local gridPanel = Instance.new("Frame")
         gridPanel.Name = "GridPanel"
@@ -3887,13 +3901,8 @@ function LZNLib:CreateWindow(options)
         gridPanel.Parent = wrapper
         Instance.new("UICorner", gridPanel).CornerRadius = UDim.new(0, 11)
         AddGlow(gridPanel, accentColor, 1.2, 0.35)
-
-        local grid = Instance.new("UIGridLayout")
-        grid.CellPadding = UDim2.fromOffset(7, 7)
-        grid.CellSize = UDim2.new(1 / columns, -((16 + (columns - 1) * 7) / columns), 0, 36)
-        grid.SortOrder = Enum.SortOrder.LayoutOrder
-        grid.Parent = gridPanel
         gridPanel.ClipsDescendants = true
+
         local pad = Instance.new("UIPadding")
         pad.PaddingTop = UDim.new(0, 8)
         pad.PaddingLeft = UDim.new(0, 8)
@@ -3901,16 +3910,39 @@ function LZNLib:CreateWindow(options)
         pad.PaddingBottom = UDim.new(0, 8)
         pad.Parent = gridPanel
 
+        local grid = Instance.new("UIGridLayout")
+        grid.CellPadding = UDim2.fromOffset(7, 7)
+        -- UIPadding já reduz a área útil; não descontar os 16 px novamente.
+        grid.CellSize = UDim2.new(1 / columns, -((columns - 1) * 7) / columns, 0, 36)
+        grid.SortOrder = Enum.SortOrder.LayoutOrder
+        grid.Parent = gridPanel
+
         local buttons = {}
+        local isOpen = false
+        local rows = math.ceil(#options / columns)
+        local panelHeight = rows > 0 and (rows * 36 + math.max(0, rows - 1) * 7 + 16) or 16
         local function refresh()
-            title.Text = label .. "  ·  " .. tostring(#selectedList()) .. " selecionados"
+            local values = selectedList()
+            title.Text = label .. (multiSelect and ("  ·  " .. tostring(#values) .. " selecionados") or ("  ·  " .. (values[1] and tostring(values[1]) or "Selecione")))
             for _, entry in ipairs(buttons) do
                 local active = selected[entry.key] == true
                 entry.button.BackgroundColor3 = active and Color3.fromRGB(94, 58, 65) or Color3.fromRGB(30, 25, 34)
                 entry.stroke.Color = active and Color3.fromRGB(255, 190, 160) or accentColor
-                entry.mark.Visible = active
+                entry.mark.Visible = multiSelect and active
                 entry.text.TextColor3 = active and Color3.fromRGB(255, 224, 204) or Color3.fromRGB(224, 218, 232)
             end
+        end
+        local function setOpen(state)
+            isOpen = state
+            local targetPanelHeight = isOpen and panelHeight or 0
+            -- A altura do wrapper termina exatamente no fim do painel: sem faixa vazia.
+            local targetWrapperHeight = isOpen and (46 + panelHeight) or 42
+            TweenService:Create(wrapper, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+                Size = UDim2.new(1, 0, 0, targetWrapperHeight)
+            }):Play()
+            TweenService:Create(gridPanel, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+                Size = UDim2.new(1, 0, 0, targetPanelHeight)
+            }):Play()
         end
 
         for index, option in ipairs(options) do
@@ -3957,40 +3989,51 @@ function LZNLib:CreateWindow(options)
             table.insert(buttons, {key = key, button = button, stroke = stroke, text = optionText, mark = mark})
 
             button.MouseButton1Click:Connect(function()
-                selected[key] = not selected[key]
-                PlayMultiDropdownEvent("rbxassetid://117649901456711")
-                refresh()
-                SafeCallback(cfg.Callback, selectedList(), option, selected[key] == true)
+                if multiSelect then
+                    selected[key] = not selected[key]
+                    PlayMultiDropdownEvent("rbxassetid://113799140589345")
+                    refresh()
+                    SafeCallback(cfg.Callback, selectedList(), option, selected[key] == true)
+                else
+                    selected = {[key] = true}
+                    PlayMultiDropdownEvent("rbxassetid://117649901456711")
+                    refresh()
+                    SafeCallback(cfg.Callback, option)
+                    setOpen(false)
+                end
             end)
         end
 
-        local isOpen = false
-        local rows = math.ceil(#options / columns)
-        local panelHeight = rows > 0 and (rows * 43 + 16) or 42
         head.MouseButton1Click:Connect(function()
-            isOpen = not isOpen
-            PlayMultiDropdownEvent("rbxassetid://76277325312027")
-            TweenService:Create(wrapper, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Size = UDim2.new(1, 0, 0, isOpen and (46 + panelHeight + 20) or 42)
-            }):Play()
-            TweenService:Create(gridPanel, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Size = UDim2.new(1, 0, 0, isOpen and panelHeight or 0)
-            }):Play()
+            local opening = not isOpen
+            if opening then
+                PlayMultiDropdownEvent(multiSelect and "rbxassetid://76277325312027" or "rbxassetid://111440451871354")
+            end
+            setOpen(opening)
         end)
 
         refresh()
         local object = {Instance = wrapper}
         function object:GetSelected() return selectedList() end
-        function object:GetValue() return selectedList() end
+        function object:GetValue() return selectedValue() end
         function object:SetSelected(values)
             selected = {}
-            for _, value in ipairs(values or {}) do selected[tostring(value)] = true end
+            if multiSelect then
+                for _, value in ipairs(values or {}) do selected[tostring(value)] = true end
+            elseif values ~= nil then
+                local value = type(values) == "table" and values[1] or values
+                if value ~= nil then selected[tostring(value)] = true end
+            end
             refresh()
         end
-        function object:SetValue(values) self:SetSelected(values) end
+        function object:SetValue(value) self:SetSelected(value) end
         function object:SetVisible(value) wrapper.Visible = value == true end
         function object:Destroy() if wrapper and wrapper.Parent then wrapper:Destroy() end end
         return object
+    end
+
+    function Window:AddLezinUMAdropdown(cfg)
+        return CreateUMAGridDropdown(self, cfg, false)
     end
 
     -- Fábrica/despachante: cria somente o componente explicitamente pedido pelo autor/IA.
@@ -4023,8 +4066,8 @@ function LZNLib:CreateWindow(options)
         local componentCfg = cfg.Config or cfg.Settings or {}
         return self[method](self, componentCfg)
     end
-    -- A UMA Tiselect reutiliza o visual em grade da UMA e mantém seleção múltipla.
-    function Window:AddUMAtiselect(cfg) return self:AddLezinUMAdropdown(cfg) end
+    -- UMA Tiselect usa a mesma grade, mas com seleção múltipla independente.
+    function Window:AddUMAtiselect(cfg) return CreateUMAGridDropdown(self, cfg, true) end
     function Window:addUMAtiselect(cfg) return self:AddUMAtiselect(cfg) end
     function Window:addAllFCdropdown(cfg) return self:AddAllFCdropdown(cfg) end
     -- Compatibilidade com scripts antigos que ainda chamam o nome anterior.
