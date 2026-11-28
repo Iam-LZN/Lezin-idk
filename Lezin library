@@ -2932,6 +2932,8 @@ function LZNLib:CreateWindow(options)
         function tab:AddMultiDropdown(cfg) return withPage("AddMultiDropdown", cfg) end
         function tab:AddIconPlyrdropdown(cfg) return withPage("AddIconPlyrdropdown", cfg) end
         function tab:addIconPlyrdropdown(cfg) return withPage("AddIconPlyrdropdown", cfg) end
+        function tab:AddMultiIconPlyrdropdown(cfg) return withPage("AddMultiIconPlyrdropdown", cfg) end
+        function tab:addMultiIconPlyrdropdown(cfg) return withPage("AddMultiIconPlyrdropdown", cfg) end
         function tab:AddLezinUMAdropdown(cfg) return withPage("AddLezinUMAdropdown", cfg) end
         function tab:addLezinUMAdropdown(cfg) return withPage("AddLezinUMAdropdown", cfg) end
         function tab:AddUMAtiselect(cfg) return withPage("AddUMAtiselect", cfg) end
@@ -3039,6 +3041,8 @@ function LZNLib:CreateWindow(options)
         function section:AddMultiDropdown(cfg) return sectionCall("AddMultiDropdown", cfg) end
         function section:AddIconPlyrdropdown(cfg) return sectionCall("AddIconPlyrdropdown", cfg) end
         function section:addIconPlyrdropdown(cfg) return sectionCall("AddIconPlyrdropdown", cfg) end
+        function section:AddMultiIconPlyrdropdown(cfg) return sectionCall("AddMultiIconPlyrdropdown", cfg) end
+        function section:addMultiIconPlyrdropdown(cfg) return sectionCall("AddMultiIconPlyrdropdown", cfg) end
         function section:AddLezinUMAdropdown(cfg) return sectionCall("AddLezinUMAdropdown", cfg) end
         function section:addLezinUMAdropdown(cfg) return sectionCall("AddLezinUMAdropdown", cfg) end
         function section:AddUMAtiselect(cfg) return sectionCall("AddUMAtiselect", cfg) end
@@ -3800,6 +3804,14 @@ function LZNLib:CreateWindow(options)
     end
 
     -- Dropdown UMA: opções em grade, com ícone da Manhattan Cafe no cabeçalho.
+    function Window:AddMultiIconPlyrdropdown(cfg)
+        return self:AddIconPlyrdropdown(cfg)
+    end
+
+    function Window:addMultiIconPlyrdropdown(cfg)
+        return self:AddMultiIconPlyrdropdown(cfg)
+    end
+
     function Window:AddLezinUMAdropdown(cfg)
         cfg = cfg or {}
         local label = tostring(cfg.Text or "Manhattan Cafe")
@@ -3850,16 +3862,7 @@ function LZNLib:CreateWindow(options)
         title.ZIndex = 32
         title.Parent = head
 
-        local cafeIcon = Instance.new("ImageLabel")
-        cafeIcon.Name = "ManhattanCafeIcon"
-        cafeIcon.BackgroundTransparency = 1
-        cafeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-        cafeIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
-        cafeIcon.Size = UDim2.fromOffset(34, 34)
-        cafeIcon.Image = tostring(cfg.Icon or "rbxassetid://91721602970623")
-        cafeIcon.ScaleType = Enum.ScaleType.Fit
-        cafeIcon.ZIndex = 33
-        cafeIcon.Parent = head
+
 
         -- Arte UMA nos cantos: acompanha a dropdown e fica parcialmente para fora.
         local function addUMACorner(name, asset, anchor, position)
@@ -3891,18 +3894,18 @@ function LZNLib:CreateWindow(options)
         AddGlow(gridPanel, accentColor, 1.2, 0.35)
 
         local grid = Instance.new("UIGridLayout")
-        grid.CellPadding = UDim2.fromOffset(7, 7)
+        grid.CellPadding = UDim2.fromOffset(4, 4)
         -- O grid calcula as células na área interna já descontada pelo UIPadding.
         -- O offset abaixo desconta somente os espaços entre colunas, evitando células estreitas.
-        grid.CellSize = UDim2.new(1 / columns, -(((columns - 1) * 7) / columns), 0, 36)
+        grid.CellSize = UDim2.new(1 / columns, -(((columns - 1) * 4) / columns), 0, 32)
         grid.SortOrder = Enum.SortOrder.LayoutOrder
         grid.Parent = gridPanel
         gridPanel.ClipsDescendants = true
         local pad = Instance.new("UIPadding")
-        pad.PaddingTop = UDim.new(0, 8)
-        pad.PaddingLeft = UDim.new(0, 8)
-        pad.PaddingRight = UDim.new(0, 8)
-        pad.PaddingBottom = UDim.new(0, 8)
+        pad.PaddingTop = UDim.new(0, 5)
+        pad.PaddingLeft = UDim.new(0, 5)
+        pad.PaddingRight = UDim.new(0, 5)
+        pad.PaddingBottom = UDim.new(0, 5)
         pad.Parent = gridPanel
 
         local buttons = {}
@@ -3975,7 +3978,7 @@ function LZNLib:CreateWindow(options)
 
         local isOpen = false
         local rows = math.ceil(#options / columns)
-        local panelHeight = rows > 0 and (rows * 43 + 9) or 42
+        local panelHeight = rows > 0 and (rows * 36 + 5) or 34
         head.MouseButton1Click:Connect(function()
             isOpen = not isOpen
             PlayMultiDropdownEvent(multiSelect and "rbxassetid://76277325312027" or "rbxassetid://111440451871354")
@@ -4014,6 +4017,7 @@ function LZNLib:CreateWindow(options)
             player = "AddIconPlyrdropdown",
             playericon = "AddIconPlyrdropdown",
             playerdropdown = "AddIconPlyrdropdown",
+            multiplayerdropdown = "AddMultiIconPlyrdropdown",
             textbox = "AddTextBox",
             input = "AddTextBox",
             dropdown = "AddDropdown",
@@ -4046,6 +4050,7 @@ function LZNLib:CreateWindow(options)
     function Window:AddAllFECB(cfg) return self:AddAllFCdropdown(cfg) end
     function Window:addAllFECB(cfg) return self:AddAllFCdropdown(cfg) end
     function Window:addIconPlyrdropdown(cfg) return self:AddIconPlyrdropdown(cfg) end
+    function Window:addMultiIconPlyrdropdown(cfg) return self:AddMultiIconPlyrdropdown(cfg) end
     function Window:addLezinUMAdropdown(cfg) return self:AddLezinUMAdropdown(cfg) end
 
     function Window:AddMultiSelect(cfg) return self:AddMultiDropdown(cfg) end
