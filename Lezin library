@@ -578,7 +578,6 @@ function LZNLib:CreateWindow(options)
     BackgroundMusic.Parent = SoundService
     pcall(function() BackgroundMusic:Play() end)
 
-    local ActiveContainer
     local MusicButton = Instance.new("TextButton")
     MusicButton.Size = UDim2.new(0, 68, 0, 24)
     MusicButton.Position = UDim2.new(0, 14, 0, 46)
@@ -616,50 +615,6 @@ function LZNLib:CreateWindow(options)
             BGMText.Text = "BGM"
             BGMText.TextColor3 = Color3.fromRGB(255, 196, 0)
         end
-    end)
-
-    local HubSearch = Instance.new("TextBox")
-    HubSearch.Name = "HubSearch"
-    HubSearch.Size = UDim2.new(0, 126, 0, 24)
-    HubSearch.Position = UDim2.new(0, 90, 0, 46)
-    HubSearch.BackgroundColor3 = Color3.fromRGB(16, 22, 35)
-    HubSearch.BackgroundTransparency = 0.12
-    HubSearch.Text = ""
-    HubSearch.PlaceholderText = "⌕  Pesquisar..."
-    HubSearch.PlaceholderColor3 = Color3.fromRGB(130, 145, 165)
-    HubSearch.TextColor3 = Color3.fromRGB(235, 245, 255)
-    HubSearch.Font = Enum.Font.Gotham
-    HubSearch.TextSize = 10
-    HubSearch.ClearTextOnFocus = false
-    HubSearch.ZIndex = 29
-    HubSearch.Parent = HeaderFrame
-    Instance.new("UICorner", HubSearch).CornerRadius = UDim.new(0, 7)
-    local HubSearchPadding = Instance.new("UIPadding")
-    HubSearchPadding.PaddingLeft = UDim.new(0, 8)
-    HubSearchPadding.PaddingRight = UDim.new(0, 6)
-    HubSearchPadding.Parent = HubSearch
-
-    local function applyHubSearch(query)
-        query = string.lower(tostring(query or ""))
-        local container = ActiveContainer
-        if not container then return end
-        for _, component in ipairs(container:GetChildren()) do
-            if component:IsA("GuiObject") and component ~= HubSearch then
-                local searchable = ""
-                if component:IsA("TextLabel") or component:IsA("TextButton") or component:IsA("TextBox") then
-                    searchable = component.Text or ""
-                end
-                for _, descendant in ipairs(component:GetDescendants()) do
-                    if descendant:IsA("TextLabel") or descendant:IsA("TextButton") or descendant:IsA("TextBox") then
-                        searchable = searchable .. " " .. tostring(descendant.Text or "")
-                    end
-                end
-                component.Visible = query == "" or string.find(string.lower(searchable), query, 1, true) ~= nil
-            end
-        end
-    end
-    HubSearch:GetPropertyChangedSignal("Text"):Connect(function()
-        applyHubSearch(HubSearch.Text)
     end)
 
     local ProfileCard = Instance.new("Frame")
@@ -740,7 +695,7 @@ function LZNLib:CreateWindow(options)
     local CurrentPage = "Game"
 
     local ContentContainer = Instance.new("ScrollingFrame")
-    ActiveContainer = ContentContainer
+    local ActiveContainer = ContentContainer
     local ActiveTabName = nil
     local TabRegistry = {}
     local TabOrder = {}
@@ -948,7 +903,6 @@ function LZNLib:CreateWindow(options)
             ActiveContainer = GamePage
             ActiveTabName = nil
         end
-        if HubSearch and HubSearch.Text ~= "" then applyHubSearch(HubSearch.Text) end
 
         for _, entry in pairs(TabRegistry) do
             if entry.Page then entry.Page.Visible = false end
@@ -2535,28 +2489,48 @@ function LZNLib:CreateWindow(options)
         AddClickEffect(dropBtn)
 
         local list = Instance.new("Frame")
-        list.Size = UDim2.new(1, 0, 0, 36 + #items * 30)
+        list.Size = UDim2.new(1, 0, 0, 28 + #items * 30)
         list.Position = UDim2.new(0, 0, 0, 42)
         list.BackgroundColor3 = Color3.fromRGB(10, 13, 20)
         list.ZIndex = 25
         list.Parent = wrapper
         Instance.new("UICorner", list).CornerRadius = UDim.new(0, 10)
         AddGlow(list, Color3.fromRGB(255, 196, 0), 1.2, 0.3)
-        local search = Instance.new("TextBox")
-        search.Name = "DropdownSearch"
-        search.Size = UDim2.new(1, -12, 0, 27)
-        search.Position = UDim2.fromOffset(6, 5)
-        search.BackgroundColor3 = Color3.fromRGB(20, 25, 36)
-        search.Text = ""
-        search.PlaceholderText = "⌕  Pesquisar opção..."
-        search.PlaceholderColor3 = Color3.fromRGB(130, 145, 165)
-        search.TextColor3 = Color3.fromRGB(235, 245, 255)
-        search.Font = Enum.Font.Gotham
-        search.TextSize = 10
-        search.ClearTextOnFocus = false
-        search.ZIndex = 27
-        search.Parent = list
-        Instance.new("UICorner", search).CornerRadius = UDim.new(0, 7)
+
+        local searchBox = Instance.new("TextBox")
+        searchBox.Size = UDim2.new(1, -12, 0, 24)
+        searchBox.Position = UDim2.new(0, 6, 0, 3)
+        searchBox.BackgroundColor3 = Color3.fromRGB(22, 28, 40)
+        searchBox.BackgroundTransparency = 0.15
+        searchBox.Text = ""
+        searchBox.PlaceholderText = "Pesquisar opções..."
+        searchBox.PlaceholderColor3 = Color3.fromRGB(140, 150, 165)
+        searchBox.TextColor3 = Color3.fromRGB(230, 240, 255)
+        searchBox.Font = Enum.Font.Gotham
+        searchBox.TextSize = 11
+        searchBox.ClearTextOnFocus = false
+        searchBox.ZIndex = 27
+        searchBox.Parent = list
+        Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 6)
+
+        local optionButtons = {}
+        local function filterOptions()
+            local query = string.lower(searchBox.Text or "")
+            local visibleCount = 0
+            for _, entry in ipairs(optionButtons) do
+                local visible = query == "" or string.find(string.lower(entry.text), query, 1, true) ~= nil
+                entry.btn.Visible = visible
+                if visible then
+                    entry.btn.Position = UDim2.new(0, 0, 0, 28 + visibleCount * 30)
+                    visibleCount = visibleCount + 1
+                end
+            end
+            list.Size = UDim2.new(1, 0, 0, 28 + visibleCount * 30)
+            if isOpen then
+                TweenService:Create(wrapper, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 70 + visibleCount * 30)}):Play()
+            end
+        end
+        searchBox:GetPropertyChangedSignal("Text"):Connect(filterOptions)
 
         local function toggle(forceClose)
             if forceClose then
@@ -2565,7 +2539,7 @@ function LZNLib:CreateWindow(options)
                 isOpen = not isOpen
                 PlaySFX(DropdownSFX, 1)
             end
-            local targetH = isOpen and (42 + 36 + (#items * 30)) or 38
+            local targetH = isOpen and (70 + (#items * 30)) or 38
             dropBtn.Text = label .. ": " .. tostring(current) .. (isOpen and "  ▴" or "  ▾")
             TweenService:Create(wrapper, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                 Size = UDim2.new(1, 0, 0, targetH)
@@ -2575,7 +2549,7 @@ function LZNLib:CreateWindow(options)
         for i, item in ipairs(items) do
             local itemBtn = Instance.new("TextButton")
             itemBtn.Size = UDim2.new(1, 0, 0, 30)
-            itemBtn.Position = UDim2.new(0, 0, 0, 36 + (i - 1) * 30)
+            itemBtn.Position = UDim2.new(0, 0, 0, 28 + (i - 1) * 30)
             itemBtn.BackgroundTransparency = 1
             itemBtn.Text = tostring(item)
             itemBtn.TextColor3 = Color3.fromRGB(220, 235, 255)
@@ -2593,25 +2567,6 @@ function LZNLib:CreateWindow(options)
                 Window.NotifyAction(label, "Selecionado: " .. tostring(item), "info")
             end)
         end
-
-        search:GetPropertyChangedSignal("Text"):Connect(function()
-            local query = string.lower(search.Text)
-            local visibleCount = 0
-            for _, child in ipairs(list:GetChildren()) do
-                if child:IsA("TextButton") then
-                    local matches = query == "" or string.find(string.lower(child.Text), query, 1, true) ~= nil
-                    child.Visible = matches
-                    if matches then
-                        child.Position = UDim2.new(0, 0, 0, 36 + visibleCount * 30)
-                        visibleCount = visibleCount + 1
-                    end
-                end
-            end
-            list.Size = UDim2.new(1, 0, 0, 36 + visibleCount * 30)
-            if isOpen then
-                TweenService:Create(wrapper, TweenInfo.new(0.16), {Size = UDim2.new(1, 0, 0, 78 + visibleCount * 30)}):Play()
-            end
-        end)
 
         dropBtn.MouseButton1Click:Connect(function()
             toggle(false)
@@ -2680,28 +2635,13 @@ function LZNLib:CreateWindow(options)
         AddClickEffect(dropBtn)
 
         local list = Instance.new("Frame")
-        list.Size = UDim2.new(1, 0, 0, 36 + #items * 30)
+        list.Size = UDim2.new(1, 0, 0, #items * 30)
         list.Position = UDim2.new(0, 0, 0, 42)
         list.BackgroundColor3 = Color3.fromRGB(10, 13, 20)
         list.ZIndex = 25
         list.Parent = wrapper
         Instance.new("UICorner", list).CornerRadius = UDim.new(0, 10)
         AddGlow(list, accentColor, 1.2, 0.3)
-        local search = Instance.new("TextBox")
-        search.Name = "DropdownSearch"
-        search.Size = UDim2.new(1, -12, 0, 27)
-        search.Position = UDim2.fromOffset(6, 5)
-        search.BackgroundColor3 = Color3.fromRGB(20, 25, 36)
-        search.Text = ""
-        search.PlaceholderText = "⌕  Pesquisar opção..."
-        search.PlaceholderColor3 = Color3.fromRGB(130, 145, 165)
-        search.TextColor3 = Color3.fromRGB(235, 245, 255)
-        search.Font = Enum.Font.Gotham
-        search.TextSize = 10
-        search.ClearTextOnFocus = false
-        search.ZIndex = 27
-        search.Parent = list
-        Instance.new("UICorner", search).CornerRadius = UDim.new(0, 7)
 
         local optionButtons = {}
 
@@ -2720,7 +2660,7 @@ function LZNLib:CreateWindow(options)
             local key = tostring(item)
             local itemBtn = Instance.new("TextButton")
             itemBtn.Size = UDim2.new(1, -8, 0, 28)
-            itemBtn.Position = UDim2.new(0, 4, 0, 36 + (i - 1) * 30 + 1)
+            itemBtn.Position = UDim2.new(0, 4, 0, (i - 1) * 30 + 1)
             itemBtn.BackgroundColor3 = Color3.fromRGB(14, 19, 30)
             itemBtn.BackgroundTransparency = 0.9
             itemBtn.Text = ""
@@ -2790,30 +2730,12 @@ function LZNLib:CreateWindow(options)
         end
 
         refreshOptionsVisual()
-        search:GetPropertyChangedSignal("Text"):Connect(function()
-            local query = string.lower(search.Text)
-            local visibleCount = 0
-            for _, entry in ipairs(optionButtons) do
-                local matches = query == "" or string.find(string.lower(entry.key), query, 1, true) ~= nil
-                entry.btn.Visible = matches
-                if matches then
-                    entry.btn.Position = UDim2.new(0, 4, 0, 36 + visibleCount * 30 + 1)
-                    visibleCount = visibleCount + 1
-                end
-            end
-            list.Size = UDim2.new(1, 0, 0, 36 + visibleCount * 30)
-            if isOpen then
-                TweenService:Create(wrapper, TweenInfo.new(0.16), {Size = UDim2.new(1, 0, 0, 78 + visibleCount * 30)}):Play()
-            end
-        end)
 
         dropBtn.MouseButton1Click:Connect(function()
             isOpen = not isOpen
             PlayMultiDropdownEvent("rbxassetid://17208372272")
             dropBtn.Text = formatHeader()
-            local visibleCount = 0
-            for _, entry in ipairs(optionButtons) do if entry.btn.Visible then visibleCount = visibleCount + 1 end end
-            local targetH = isOpen and (78 + (visibleCount * 30)) or 38
+            local targetH = isOpen and (42 + (#items * 30)) or 38
             TweenService:Create(wrapper, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                 Size = UDim2.new(1, 0, 0, targetH)
             }):Play()
@@ -2947,7 +2869,6 @@ function LZNLib:CreateWindow(options)
         if not tab or not tab.Page or not tab.Page.Parent then return false end
         ActiveTabName = tab.Name
         ActiveContainer = tab.Page
-        if HubSearch and HubSearch.Text ~= "" then applyHubSearch(HubSearch.Text) end
         ContentContainer.Visible = false
         GamePage.Visible = false
         PlayerPage.Visible = false
@@ -3033,9 +2954,7 @@ function LZNLib:CreateWindow(options)
         local function withPage(methodName, cfg)
             local previous = ActiveContainer
             ActiveContainer = page
-            if HubSearch and HubSearch.Text ~= "" then applyHubSearch(HubSearch.Text) end
             local ok, result = pcall(function() return Window[methodName](Window, cfg) end)
-            if HubSearch and HubSearch.Text ~= "" then applyHubSearch(HubSearch.Text) end
             ActiveContainer = previous
             if not ok then warn("[LZN Library] " .. methodName .. ": " .. tostring(result)); return nil end
             return NormalizeComponent(result)
@@ -3144,7 +3063,6 @@ function LZNLib:CreateWindow(options)
         local function sectionCall(methodName, cfg)
             local previous = ActiveContainer
             ActiveContainer = content
-            if HubSearch and HubSearch.Text ~= "" then applyHubSearch(HubSearch.Text) end
             local ok, result = pcall(function() return Window[methodName](Window, cfg) end)
             ActiveContainer = previous
             if not ok then warn("[LZN Library] " .. methodName .. ": " .. tostring(result)); return nil end
@@ -4010,22 +3928,6 @@ function LZNLib:CreateWindow(options)
         Instance.new("UICorner", gridPanel).CornerRadius = UDim.new(0, 11)
         AddGlow(gridPanel, accentColor, 1.2, 0.35)
 
-        local search = Instance.new("TextBox")
-        search.Name = "DropdownSearch"
-        search.Size = UDim2.new(1, -12, 0, 26)
-        search.Position = UDim2.fromOffset(6, 5)
-        search.BackgroundColor3 = Color3.fromRGB(25, 21, 30)
-        search.Text = ""
-        search.PlaceholderText = "⌕  Pesquisar opção..."
-        search.PlaceholderColor3 = Color3.fromRGB(145, 135, 155)
-        search.TextColor3 = Color3.fromRGB(245, 235, 245)
-        search.Font = Enum.Font.Gotham
-        search.TextSize = 10
-        search.ClearTextOnFocus = false
-        search.ZIndex = 33
-        search.Parent = gridPanel
-        Instance.new("UICorner", search).CornerRadius = UDim.new(0, 7)
-
         local grid = Instance.new("UIGridLayout")
         grid.CellPadding = UDim2.fromOffset(4, 4)
         -- O grid calcula as células na área interna já descontada pelo UIPadding.
@@ -4035,7 +3937,7 @@ function LZNLib:CreateWindow(options)
         grid.Parent = gridPanel
         gridPanel.ClipsDescendants = true
         local pad = Instance.new("UIPadding")
-        pad.PaddingTop = UDim.new(0, 36)
+        pad.PaddingTop = UDim.new(0, 5)
         pad.PaddingLeft = UDim.new(0, 5)
         pad.PaddingRight = UDim.new(0, 5)
         pad.PaddingBottom = UDim.new(0, 5)
@@ -4110,27 +4012,8 @@ function LZNLib:CreateWindow(options)
         end
 
         local isOpen = false
-        search:GetPropertyChangedSignal("Text"):Connect(function()
-            local query = string.lower(search.Text)
-            local visibleCount = 0
-            for _, entry in ipairs(buttons) do
-                local matches = query == "" or string.find(string.lower(entry.key), query, 1, true) ~= nil
-                entry.button.Visible = matches
-                if matches then
-                    entry.button.LayoutOrder = visibleCount + 1
-                    visibleCount = visibleCount + 1
-                end
-            end
-            local visibleRows = math.ceil(visibleCount / columns)
-            local filteredHeight = visibleRows > 0 and (visibleRows * 36 + 41) or 40
-            if isOpen then
-                TweenService:Create(wrapper, TweenInfo.new(0.16), {Size = UDim2.new(1, 0, 0, 46 + filteredHeight + 2)}):Play()
-                TweenService:Create(gridPanel, TweenInfo.new(0.16), {Size = UDim2.new(1, 0, 0, filteredHeight)}):Play()
-            end
-        end)
-
         local rows = math.ceil(#options / columns)
-        local panelHeight = rows > 0 and (rows * 36 + 41) or 40
+        local panelHeight = rows > 0 and (rows * 36 + 5) or 34
         head.MouseButton1Click:Connect(function()
             isOpen = not isOpen
             PlayMultiDropdownEvent(multiSelect and "rbxassetid://76277325312027" or "rbxassetid://111440451871354")
