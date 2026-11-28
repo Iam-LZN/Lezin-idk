@@ -2489,48 +2489,13 @@ function LZNLib:CreateWindow(options)
         AddClickEffect(dropBtn)
 
         local list = Instance.new("Frame")
-        list.Size = UDim2.new(1, 0, 0, 28 + #items * 30)
+        list.Size = UDim2.new(1, 0, 0, #items * 30)
         list.Position = UDim2.new(0, 0, 0, 42)
         list.BackgroundColor3 = Color3.fromRGB(10, 13, 20)
         list.ZIndex = 25
         list.Parent = wrapper
         Instance.new("UICorner", list).CornerRadius = UDim.new(0, 10)
         AddGlow(list, Color3.fromRGB(255, 196, 0), 1.2, 0.3)
-
-        local searchBox = Instance.new("TextBox")
-        searchBox.Size = UDim2.new(1, -12, 0, 24)
-        searchBox.Position = UDim2.new(0, 6, 0, 3)
-        searchBox.BackgroundColor3 = Color3.fromRGB(22, 28, 40)
-        searchBox.BackgroundTransparency = 0.15
-        searchBox.Text = ""
-        searchBox.PlaceholderText = "Pesquisar opções..."
-        searchBox.PlaceholderColor3 = Color3.fromRGB(140, 150, 165)
-        searchBox.TextColor3 = Color3.fromRGB(230, 240, 255)
-        searchBox.Font = Enum.Font.Gotham
-        searchBox.TextSize = 11
-        searchBox.ClearTextOnFocus = false
-        searchBox.ZIndex = 27
-        searchBox.Parent = list
-        Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 6)
-
-        local optionButtons = {}
-        local function filterOptions()
-            local query = string.lower(searchBox.Text or "")
-            local visibleCount = 0
-            for _, entry in ipairs(optionButtons) do
-                local visible = query == "" or string.find(string.lower(entry.text), query, 1, true) ~= nil
-                entry.btn.Visible = visible
-                if visible then
-                    entry.btn.Position = UDim2.new(0, 0, 0, 28 + visibleCount * 30)
-                    visibleCount = visibleCount + 1
-                end
-            end
-            list.Size = UDim2.new(1, 0, 0, 28 + visibleCount * 30)
-            if isOpen then
-                TweenService:Create(wrapper, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 70 + visibleCount * 30)}):Play()
-            end
-        end
-        searchBox:GetPropertyChangedSignal("Text"):Connect(filterOptions)
 
         local function toggle(forceClose)
             if forceClose then
@@ -2539,7 +2504,7 @@ function LZNLib:CreateWindow(options)
                 isOpen = not isOpen
                 PlaySFX(DropdownSFX, 1)
             end
-            local targetH = isOpen and (70 + (#items * 30)) or 38
+            local targetH = isOpen and (42 + (#items * 30)) or 38
             dropBtn.Text = label .. ": " .. tostring(current) .. (isOpen and "  ▴" or "  ▾")
             TweenService:Create(wrapper, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                 Size = UDim2.new(1, 0, 0, targetH)
@@ -2549,7 +2514,7 @@ function LZNLib:CreateWindow(options)
         for i, item in ipairs(items) do
             local itemBtn = Instance.new("TextButton")
             itemBtn.Size = UDim2.new(1, 0, 0, 30)
-            itemBtn.Position = UDim2.new(0, 0, 0, 28 + (i - 1) * 30)
+            itemBtn.Position = UDim2.new(0, 0, 0, (i - 1) * 30)
             itemBtn.BackgroundTransparency = 1
             itemBtn.Text = tostring(item)
             itemBtn.TextColor3 = Color3.fromRGB(220, 235, 255)
