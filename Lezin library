@@ -6062,8 +6062,80 @@ end
         ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
     end)
 
-    -- A apresentação fica ativada por padrão; só é ignorada se o usuário
-    -- definir ShowLanguageIntro = false explicitamente.
+    -- Aba permanente com os créditos e imagens do criador da library.
+    local CreatorTab = Window:CreateTab("Creator of the library [1 owner]", "star")
+    if CreatorTab and CreatorTab.Page then
+        local creatorTitle = Instance.new("TextLabel")
+        creatorTitle.Name = "CreatorTitle"
+        creatorTitle.Size = UDim2.new(1, -12, 0, 54)
+        creatorTitle.BackgroundTransparency = 1
+        creatorTitle.Text = "🇧🇷 PT-BR\\nLibrary criada por LZN (Lezin) ♥️"
+        creatorTitle.TextColor3 = Color3.fromRGB(255, 220, 120)
+        creatorTitle.Font = Enum.Font.GothamBold
+        creatorTitle.TextSize = 16
+        creatorTitle.TextWrapped = true
+        creatorTitle.LayoutOrder = 1
+        creatorTitle.Parent = CreatorTab.Page
+
+        local creatorTitleEN = Instance.new("TextLabel")
+        creatorTitleEN.Name = "CreatorTitleEN"
+        creatorTitleEN.Size = UDim2.new(1, -12, 0, 42)
+        creatorTitleEN.BackgroundTransparency = 1
+        creatorTitleEN.Text = "🇺🇸 EN\\nLibrary by LZN (Lezin) ♥️"
+        creatorTitleEN.TextColor3 = Color3.fromRGB(255, 220, 120)
+        creatorTitleEN.Font = Enum.Font.GothamBold
+        creatorTitleEN.TextSize = 15
+        creatorTitleEN.TextWrapped = true
+        creatorTitleEN.LayoutOrder = 2
+        creatorTitleEN.Parent = CreatorTab.Page
+
+        local creatorThanks = Instance.new("TextLabel")
+        creatorThanks.Name = "CreatorThanks"
+        creatorThanks.Size = UDim2.new(1, -12, 0, 64)
+        creatorThanks.BackgroundTransparency = 1
+        creatorThanks.Text = "🇧🇷 Obrigado(a) por usar minha library!\\n🇺🇸 Thank you for using my library!"
+        creatorThanks.TextColor3 = Color3.fromRGB(220, 232, 245)
+        creatorThanks.Font = Enum.Font.GothamMedium
+        creatorThanks.TextSize = 13
+        creatorThanks.TextWrapped = true
+        creatorThanks.LayoutOrder = 3
+        creatorThanks.Parent = CreatorTab.Page
+
+        local creatorImages = Instance.new("Frame")
+        creatorImages.Name = "CreatorImages"
+        creatorImages.Size = UDim2.new(1, -12, 0, 170)
+        creatorImages.BackgroundTransparency = 1
+        creatorImages.LayoutOrder = 4
+        creatorImages.Parent = CreatorTab.Page
+
+        local creatorImageLayout = Instance.new("UIListLayout")
+        creatorImageLayout.FillDirection = Enum.FillDirection.Horizontal
+        creatorImageLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        creatorImageLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+        creatorImageLayout.Padding = UDim.new(0, 10)
+        creatorImageLayout.Parent = creatorImages
+
+        local function addCreatorImage(name, url, fileName, size)
+            local img = Instance.new("ImageLabel")
+            img.Name = name
+            img.Size = size
+            img.BackgroundTransparency = 1
+            img.BorderSizePixel = 0
+            img.ScaleType = Enum.ScaleType.Fit
+            img.Parent = creatorImages
+            local localAsset = LoadBackgroundAsset(url, fileName)
+            if localAsset then
+                img.Image = localAsset
+            else
+                img.Visible = false
+            end
+            return img
+        end
+        addCreatorImage("LZNLogoImage", "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", UDim2.new(0.46, 0, 1, 0))
+        addCreatorImage("ManhattanCreditImage", "https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", UDim2.new(0.46, 0, 1, 0))
+    end
+
+    -- Ao executar, mostra somente a saudação bilíngue com fade por 3,2 segundos.
     if options.ShowLanguageIntro ~= false then
         MainFrame.Visible = false
         ToggleHubBtn.Visible = false
@@ -6072,12 +6144,10 @@ end
             if BackgroundMusic and BackgroundMusic.IsPlaying then BackgroundMusic:Pause() end
 
             local overlay = Instance.new("Frame")
-            overlay.Name = "LZNLanguageIntro"
+            overlay.Name = "LZNWelcomeFade"
             overlay.Size = UDim2.fromScale(1, 1)
             overlay.Position = UDim2.fromScale(0, 0)
-            overlay.AnchorPoint = Vector2.new(0, 0)
-            overlay.BackgroundColor3 = Color3.new(0, 0, 0)
-            overlay.BackgroundTransparency = 0
+            overlay.BackgroundTransparency = 1
             overlay.BorderSizePixel = 0
             overlay.ZIndex = 1000
             FullScreenBlurGui.Enabled = true
@@ -6085,145 +6155,45 @@ end
             FullScreenBlurGui.DisplayOrder = 999999
             overlay.Parent = FullScreenBlurGui
 
-            local function addText(name, content, pos, size, fontSize, color)
+            local displayName = (Player and Player.DisplayName) or (Player and Player.Name) or "Player"
+            local messages = {
+                {Text = "🇧🇷 Bem-vindo(a) " .. displayName .. " ♥️", Y = 0.47},
+                {Text = "🇺🇸 Welcome " .. displayName .. " ♥️", Y = 0.53}
+            }
+            local labels = {}
+            for index, data in ipairs(messages) do
                 local label = Instance.new("TextLabel")
-                label.Name = name
+                label.Name = "WelcomeMessage" .. index
+                label.Size = UDim2.new(0.92, 0, 0, 34)
+                label.Position = UDim2.new(0.04, 0, data.Y, -17)
                 label.BackgroundTransparency = 1
-                label.BorderSizePixel = 0
-                label.Size = size
-                label.Position = pos
-                label.Font = Enum.Font.GothamBold
-                label.Text = content
-                label.TextColor3 = color or Color3.new(1, 1, 1)
-                label.TextSize = fontSize
+                label.Text = data.Text
+                label.TextColor3 = Color3.fromRGB(235, 242, 255)
+                label.TextTransparency = 1
+                label.Font = Enum.Font.GothamMedium
+                label.TextSize = 17
                 label.TextWrapped = true
                 label.TextXAlignment = Enum.TextXAlignment.Center
-                label.TextYAlignment = Enum.TextYAlignment.Center
-                label.TextTransparency = 1
                 label.ZIndex = 1001
                 label.Parent = overlay
-                return label
+                table.insert(labels, label)
             end
 
-            local function addImage(name, url, fileName, pos, size)
-                local image = Instance.new("ImageLabel")
-                image.Name = name
-                image.BackgroundTransparency = 1
-                image.BorderSizePixel = 0
-                image.Size = size
-                image.Position = pos
-                image.ScaleType = Enum.ScaleType.Fit
-                image.ImageTransparency = 1
-                image.ZIndex = 1001
-                image.Parent = overlay
-
-                -- Image is assigned ONLY from getcustomasset/getsynasset.
-                local localAsset = LoadBackgroundAsset(url, fileName)
-                if localAsset then
-                    image.Image = localAsset
-                else
-                    image.Visible = false
-                end
-                return image
+            for _, label in ipairs(labels) do
+                TweenService:Create(label, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                    TextTransparency = 0.18
+                }):Play()
             end
-
-            local function fadeIn(objects, duration)
-                for _, object in ipairs(objects) do
-                    local property = object:IsA("ImageLabel") and "ImageTransparency" or "TextTransparency"
-                    TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                        [property] = 0
-                    }):Play()
-                end
+            task.wait(2.5)
+            local fades = {}
+            for _, label in ipairs(labels) do
+                local tween = TweenService:Create(label, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                    TextTransparency = 1
+                })
+                table.insert(fades, tween)
+                tween:Play()
             end
-
-            local function fadeOut(objects, duration)
-                local tweens = {}
-                for _, object in ipairs(objects) do
-                    local property = object:IsA("ImageLabel") and "ImageTransparency" or "TextTransparency"
-                    local tween = TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-                        [property] = 1
-                    })
-                    table.insert(tweens, tween)
-                    tween:Play()
-                end
-                if tweens[1] then tweens[1].Completed:Wait() end
-            end
-
-            local function waitIfAlive(seconds)
-                local elapsed = 0
-                while elapsed < seconds and overlay.Parent do
-                    local dt = task.wait(0.1)
-                    elapsed += dt
-                end
-            end
-
-            -- Slide 1: bilingual thank-you message with its image directly underneath.
-            local thankPT = addText(
-                "ThankYouPT",
-                "PT-BR 🇧🇷\nobrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️",
-                UDim2.new(0.08, 0, 0.20, 0),
-                UDim2.new(0.84, 0, 0, 76),
-                16
-            )
-            local thankEN = addText(
-                "ThankYouEN",
-                "EN 🇺🇸\nThank(s) you for using my library, life🤭 I mean, angel😅❤️",
-                UDim2.new(0.08, 0, 0.36, 0),
-                UDim2.new(0.84, 0, 0, 76),
-                16
-            )
-            local thankImage = addImage(
-                "ThankYouImage",
-                "https://i.ibb.co/8nsVqWrh/1795746809383.jpg",
-                "LZN_intro_thanks.jpg",
-                UDim2.new(0.5, -105, 0.54, 0),
-                UDim2.new(0, 210, 0, 190)
-            )
-
-            fadeIn({thankPT, thankEN, thankImage}, 0.55)
-            waitIfAlive(4)
-            fadeOut({thankPT, thankEN, thankImage}, 0.5)
-            thankPT:Destroy()
-            thankEN:Destroy()
-            thankImage:Destroy()
-
-            if not overlay.Parent then return end
-
-            -- Slide 2: creator credits, with the two images side-by-side below the text.
-            local creditPT = addText(
-                "CreditPT",
-                "PT-BR 🇧🇷\nlibrary criada por LZN (Lezin)♥️",
-                UDim2.new(0.06, 0, 0.20, 0),
-                UDim2.new(0.88, 0, 0, 68),
-                17,
-                Color3.fromRGB(255, 220, 120)
-            )
-            local creditEN = addText(
-                "CreditEN",
-                "EN 🇺🇸\nlibrary by LZN (Lezin)♥️",
-                UDim2.new(0.06, 0, 0.34, 0),
-                UDim2.new(0.88, 0, 0, 68),
-                17,
-                Color3.fromRGB(255, 220, 120)
-            )
-            local creditImage1 = addImage(
-                "LZNLogoImage",
-                "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
-                "LZN_intro_logo.png",
-                UDim2.new(0.5, -155, 0.53, 0),
-                UDim2.new(0, 140, 0, 170)
-            )
-            local creditImage2 = addImage(
-                "ManhattanCreditImage",
-                "https://i.ibb.co/gLZkkcZR/manhattan.png",
-                "LZN_intro_manhattan.png",
-                UDim2.new(0.5, 15, 0.53, 0),
-                UDim2.new(0, 140, 0, 170)
-            )
-
-            fadeIn({creditPT, creditEN, creditImage1, creditImage2}, 0.55)
-            waitIfAlive(4)
-            fadeOut({creditPT, creditEN, creditImage1, creditImage2}, 0.5)
+            if fades[1] then fades[1].Completed:Wait() end
 
             if overlay and overlay.Parent then overlay:Destroy() end
             if ScreenGui and ScreenGui.Parent then
@@ -6237,7 +6207,6 @@ end
                 if BackgroundMusic and BGMText.Text ~= "OFF" then BackgroundMusic:Resume() end
             end
         end)
-
     else
         MainFrame.Visible = true
         ToggleHubBtn.Visible = true
