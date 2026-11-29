@@ -2875,7 +2875,7 @@ function LZNLib:CreateWindow(options)
         local page, layout = MakeTabContainer(name)
         local button = Instance.new("TextButton")
         button.Name = "TabButton_" .. name:gsub("[^%w_%-]", "")
-        button.Size = UDim2.new(0, math.clamp(34 + (#name * 6), 84, 250), 1, 0)
+        button.Size = UDim2.new(0, math.clamp(34 + (#name * 6), 84, 150), 1, 0)
         button.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
         button.BackgroundTransparency = 0.55
         button.BorderSizePixel = 0
@@ -6062,103 +6062,60 @@ end
         ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
     end)
 
-    -- Aba permanente com os créditos e materiais que antes apareciam na apresentação.
-    local CreatorTab = Window:CreateTab("Creator of the library [1 owner]", "player")
-    CreatorTab:AddParagraph("🇧🇷 Criador", "Library criada por LZN (Lezin) ♥️")
-    CreatorTab:AddParagraph("🇺🇸 Creator", "Library created by LZN (Lezin) ♥️")
-    CreatorTab:AddParagraph("Agradecimento / Thank you", "Obrigado(a) por usar minha library! / Thank you for using my library!")
-    local creatorThanksAsset = LoadBackgroundAsset(
-        "https://i.ibb.co/8nsVqWrh/1795746809383.jpg",
-        "LZN_intro_thanks.jpg"
-    )
-    if creatorThanksAsset then
-        CreatorTab:AddImage({Image = creatorThanksAsset, Size = UDim2.new(1, 0, 0, 180), ScaleType = Enum.ScaleType.Fit})
-    end
-    local creatorLogoAsset = LoadBackgroundAsset(
-        "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
-        "LZN_intro_logo.png"
-    )
-    if creatorLogoAsset then
-        CreatorTab:AddImage({Image = creatorLogoAsset, Size = UDim2.new(1, 0, 0, 150), ScaleType = Enum.ScaleType.Fit})
-    end
-    local creatorCharacterAsset = LoadBackgroundAsset(
-        "https://i.ibb.co/gLZkkcZR/manhattan.png",
-        "LZN_intro_manhattan.png"
-    )
-    if creatorCharacterAsset then
-        CreatorTab:AddImage({Image = creatorCharacterAsset, Size = UDim2.new(1, 0, 0, 150), ScaleType = Enum.ScaleType.Fit})
-    end
+    -- Aba de créditos do criador: o conteúdo da antiga apresentação fica
+    -- disponível dentro do hub, sem interromper a abertura com uma tela inicial.
+    do
+        local creatorTab = Window:CreateTab("Creator of the library [1 owner]", "success")
+        creatorTab:AddLabel("PT-BR 🇧🇷  •  Obrigado por usar minha library!")
+        creatorTab:AddParagraph(
+            "Uma library feita por LZN",
+            "Criada por LZN (Lezin) ♥️  •  Este espaço reúne os créditos e imagens da library."
+        )
 
-    -- Mensagem curta de boas-vindas; os créditos e imagens ficam na aba Creator.
-    if options.ShowLanguageIntro ~= false then
-        MainFrame.Visible = false
-        ToggleHubBtn.Visible = false
-        task.spawn(function()
-            HubOpen = true
-            local overlay = Instance.new("Frame")
-            overlay.Name = "LZNWelcomeMessage"
-            overlay.Size = UDim2.fromScale(1, 1)
-            overlay.Position = UDim2.fromScale(0, 0)
-            overlay.BackgroundTransparency = 1
-            overlay.BorderSizePixel = 0
-            overlay.ZIndex = 1000
-            FullScreenBlurGui.Enabled = true
-            FullScreenBlurGui.IgnoreGuiInset = true
-            FullScreenBlurGui.DisplayOrder = 999999
-            overlay.Parent = FullScreenBlurGui
+        local thanksAsset = LoadBackgroundAsset(
+            "https://i.ibb.co/8nsVqWrh/1795746809383.jpg",
+            "LZN_intro_thanks.jpg"
+        )
+        if thanksAsset then
+            creatorTab:AddImage({
+                Image = thanksAsset,
+                Size = UDim2.new(1, 0, 0, 170),
+                ScaleType = Enum.ScaleType.Fit,
+                Radius = 8
+            })
+        end
 
-            local displayName = (Player and Player.DisplayName) or (Player and Player.Name) or "Player"
-            local welcome = Instance.new("TextLabel")
-            welcome.Name = "WelcomeText"
-            welcome.Size = UDim2.new(0.92, 0, 0, 100)
-            welcome.Position = UDim2.new(0.04, 0, 0.5, -50)
-            welcome.BackgroundTransparency = 1
-            welcome.BorderSizePixel = 0
-            welcome.Font = Enum.Font.GothamBold
-            welcome.Text = "🇧🇷 Bem-vindo(a) " .. displayName .. " ♥️\n🇺🇸 Welcome " .. displayName .. " ♥️"
-            welcome.TextColor3 = Color3.fromRGB(255, 255, 255)
-            welcome.TextSize = 21
-            welcome.TextWrapped = true
-            welcome.TextXAlignment = Enum.TextXAlignment.Center
-            welcome.TextYAlignment = Enum.TextYAlignment.Center
-            welcome.TextTransparency = 1
-            welcome.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-            welcome.TextStrokeTransparency = 1
-            welcome.ZIndex = 1001
-            welcome.Parent = overlay
+        creatorTab:AddDivider()
+        creatorTab:AddLabel("EN 🇺🇸  •  Thank you for using my library!")
+        creatorTab:AddParagraph(
+            "Library creator",
+            "Library created by LZN (Lezin) ♥️  •  Official creator and owner: 1."
+        )
 
-            local fadeIn = TweenService:Create(
-                welcome,
-                TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-                {TextTransparency = 0, TextStrokeTransparency = 0.65}
-            )
-            fadeIn:Play()
-            fadeIn.Completed:Wait()
-            task.wait(2.3)
-            local fadeOut = TweenService:Create(
-                welcome,
-                TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-                {TextTransparency = 1, TextStrokeTransparency = 1}
-            )
-            fadeOut:Play()
-            fadeOut.Completed:Wait()
-
-            if overlay and overlay.Parent then overlay:Destroy() end
-            if ScreenGui and ScreenGui.Parent then
-                MainFrame.Visible = true
-                ToggleHubBtn.Visible = true
-                HubOpen = true
-                HubScale.Scale = 0.72
-                TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                    Scale = 1
-                }):Play()
-                if BackgroundMusic and BGMText.Text ~= "OFF" then BackgroundMusic:Resume() end
-            end
-        end)
-    else
-        MainFrame.Visible = true
-        ToggleHubBtn.Visible = true
-        HubOpen = true
+        local logoAsset = LoadBackgroundAsset(
+            "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
+            "LZN_intro_logo.png"
+        )
+        local manhattanAsset = LoadBackgroundAsset(
+            "https://i.ibb.co/gLZkkcZR/manhattan.png",
+            "LZN_intro_manhattan.png"
+        )
+        if logoAsset then
+            creatorTab:AddImage({
+                Image = logoAsset,
+                Size = UDim2.new(1, 0, 0, 145),
+                ScaleType = Enum.ScaleType.Fit,
+                Radius = 8
+            })
+        end
+        if manhattanAsset then
+            creatorTab:AddImage({
+                Image = manhattanAsset,
+                Size = UDim2.new(1, 0, 0, 145),
+                ScaleType = Enum.ScaleType.Fit,
+                Radius = 8
+            })
+        end
     end
 
     UpdateHubHeight()
