@@ -6062,60 +6062,39 @@ end
         ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
     end)
 
-    -- Aba de créditos do criador: o conteúdo da antiga apresentação fica
-    -- disponível dentro do hub, sem interromper a abertura com uma tela inicial.
+    -- Aba permanente de créditos da library. A antiga apresentação automática
+    -- foi removida para não bloquear a abertura do hub.
     do
-        local creatorTab = Window:CreateTab("Creator of the library [1 owner]", "success")
-        creatorTab:AddLabel("PT-BR 🇧🇷  •  Obrigado por usar minha library!")
+        local creatorTab = Window:CreateTab("Creator of the library [1 owner]")
+        creatorTab:AddLabel("LZN LIBRARY • CREATOR")
         creatorTab:AddParagraph(
-            "Uma library feita por LZN",
-            "Criada por LZN (Lezin) ♥️  •  Este espaço reúne os créditos e imagens da library."
+            "PT-BR 🇧🇷",
+            "Obrigado por usar minha library! Ela foi criada por LZN (Lezin). ❤️"
         )
-
-        local thanksAsset = LoadBackgroundAsset(
-            "https://i.ibb.co/8nsVqWrh/1795746809383.jpg",
-            "LZN_intro_thanks.jpg"
+        creatorTab:AddParagraph(
+            "EN 🇺🇸",
+            "Thank you for using my library! Created by LZN (Lezin). ❤️"
         )
-        if thanksAsset then
-            creatorTab:AddImage({
-                Image = thanksAsset,
-                Size = UDim2.new(1, 0, 0, 170),
-                ScaleType = Enum.ScaleType.Fit,
-                Radius = 8
-            })
-        end
-
+        creatorTab:AddImage({
+            Image = LoadBackgroundAsset("https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_creator_thanks.jpg") or "",
+            Size = UDim2.new(1, 0, 0, 150),
+            ScaleType = Enum.ScaleType.Fit,
+            Radius = 8
+        })
         creatorTab:AddDivider()
-        creatorTab:AddLabel("EN 🇺🇸  •  Thank you for using my library!")
-        creatorTab:AddParagraph(
-            "Library creator",
-            "Library created by LZN (Lezin) ♥️  •  Official creator and owner: 1."
-        )
-
-        local logoAsset = LoadBackgroundAsset(
-            "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
-            "LZN_intro_logo.png"
-        )
-        local manhattanAsset = LoadBackgroundAsset(
-            "https://i.ibb.co/gLZkkcZR/manhattan.png",
-            "LZN_intro_manhattan.png"
-        )
-        if logoAsset then
-            creatorTab:AddImage({
-                Image = logoAsset,
-                Size = UDim2.new(1, 0, 0, 145),
-                ScaleType = Enum.ScaleType.Fit,
-                Radius = 8
-            })
-        end
-        if manhattanAsset then
-            creatorTab:AddImage({
-                Image = manhattanAsset,
-                Size = UDim2.new(1, 0, 0, 145),
-                ScaleType = Enum.ScaleType.Fit,
-                Radius = 8
-            })
-        end
+        creatorTab:AddLabel("OWNER • LZN (LEZIN)")
+        creatorTab:AddImage({
+            Image = LoadBackgroundAsset("https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_creator_logo.png") or "",
+            Size = UDim2.new(0.48, 0, 0, 150),
+            ScaleType = Enum.ScaleType.Fit,
+            Radius = 8
+        })
+        creatorTab:AddImage({
+            Image = LoadBackgroundAsset("https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_creator_manhattan.png") or "",
+            Size = UDim2.new(0.48, 0, 0, 150),
+            ScaleType = Enum.ScaleType.Fit,
+            Radius = 8
+        })
     end
 
     UpdateHubHeight()
