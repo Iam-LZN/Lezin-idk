@@ -6064,7 +6064,7 @@ end
 
     -- A apresentação fica ativada por padrão; só é ignorada se o usuário
     -- definir ShowLanguageIntro = false explicitamente.
-    if options.ShowLanguageIntro ~= false then
+    if options.ShowLanguageIntro ~= if false then
         MainFrame.Visible = false
         ToggleHubBtn.Visible = false
         task.spawn(function()
