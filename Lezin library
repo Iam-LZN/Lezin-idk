@@ -6062,187 +6062,102 @@ end
         ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
     end)
 
-    -- A apresentação fica ativada por padrão; só é ignorada se o usuário
-    -- definir ShowLanguageIntro = false explicitamente.
-        if false then
-        MainFrame.Visible = false
-        ToggleHubBtn.Visible = false
-        task.spawn(function()
-            HubOpen = true
-            if BackgroundMusic and BackgroundMusic.IsPlaying then BackgroundMusic:Pause() end
+    -- Aba permanente do criador: reúne o conteúdo que antes aparecia na intro.
+    -- A apresentação automática foi removida para que o conteúdo fique disponível
+    -- a qualquer momento, sem bloquear a abertura do hub.
+    local OwnerTab = Window:CreateTab("Owner of library (1)", "star")
+    local ownerPage = OwnerTab:Get()
 
-            local overlay = Instance.new("Frame")
-            overlay.Name = "LZNLanguageIntro"
-            overlay.Size = UDim2.fromScale(1, 1)
-            overlay.Position = UDim2.fromScale(0, 0)
-            overlay.AnchorPoint = Vector2.new(0, 0)
-            overlay.BackgroundColor3 = Color3.new(0, 0, 0)
-            overlay.BackgroundTransparency = 0
-            overlay.BorderSizePixel = 0
-            overlay.ZIndex = 1000
-            FullScreenBlurGui.Enabled = true
-            FullScreenBlurGui.IgnoreGuiInset = true
-            FullScreenBlurGui.DisplayOrder = 999999
-            overlay.Parent = FullScreenBlurGui
-
-            local function addText(name, content, pos, size, fontSize, color)
-                local label = Instance.new("TextLabel")
-                label.Name = name
-                label.BackgroundTransparency = 1
-                label.BorderSizePixel = 0
-                label.Size = size
-                label.Position = pos
-                label.Font = Enum.Font.GothamBold
-                label.Text = content
-                label.TextColor3 = color or Color3.new(1, 1, 1)
-                label.TextSize = fontSize
-                label.TextWrapped = true
-                label.TextXAlignment = Enum.TextXAlignment.Center
-                label.TextYAlignment = Enum.TextYAlignment.Center
-                label.TextTransparency = 1
-                label.ZIndex = 1001
-                label.Parent = overlay
-                return label
-            end
-
-            local function addImage(name, url, fileName, pos, size)
-                local image = Instance.new("ImageLabel")
-                image.Name = name
-                image.BackgroundTransparency = 1
-                image.BorderSizePixel = 0
-                image.Size = size
-                image.Position = pos
-                image.ScaleType = Enum.ScaleType.Fit
-                image.ImageTransparency = 1
-                image.ZIndex = 1001
-                image.Parent = overlay
-
-                -- Image is assigned ONLY from getcustomasset/getsynasset.
-                local localAsset = LoadBackgroundAsset(url, fileName)
-                if localAsset then
-                    image.Image = localAsset
-                else
-                    image.Visible = false
-                end
-                return image
-            end
-
-            local function fadeIn(objects, duration)
-                for _, object in ipairs(objects) do
-                    local property = object:IsA("ImageLabel") and "ImageTransparency" or "TextTransparency"
-                    TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                        [property] = 0
-                    }):Play()
-                end
-            end
-
-            local function fadeOut(objects, duration)
-                local tweens = {}
-                for _, object in ipairs(objects) do
-                    local property = object:IsA("ImageLabel") and "ImageTransparency" or "TextTransparency"
-                    local tween = TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-                        [property] = 1
-                    })
-                    table.insert(tweens, tween)
-                    tween:Play()
-                end
-                if tweens[1] then tweens[1].Completed:Wait() end
-            end
-
-            local function waitIfAlive(seconds)
-                local elapsed = 0
-                while elapsed < seconds and overlay.Parent do
-                    local dt = task.wait(0.1)
-                    elapsed += dt
-                end
-            end
-
-            -- Slide 1: bilingual thank-you message with its image directly underneath.
-            local thankPT = addText(
-                "ThankYouPT",
-                "PT-BR 🇧🇷\nobrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️",
-                UDim2.new(0.08, 0, 0.20, 0),
-                UDim2.new(0.84, 0, 0, 76),
-                16
-            )
-            local thankEN = addText(
-                "ThankYouEN",
-                "EN 🇺🇸\nThank(s) you for using my library, life🤭 I mean, angel😅❤️",
-                UDim2.new(0.08, 0, 0.36, 0),
-                UDim2.new(0.84, 0, 0, 76),
-                16
-            )
-            local thankImage = addImage(
-                "ThankYouImage",
-                "https://i.ibb.co/8nsVqWrh/1795746809383.jpg",
-                "LZN_intro_thanks.jpg",
-                UDim2.new(0.5, -105, 0.54, 0),
-                UDim2.new(0, 210, 0, 190)
-            )
-
-            fadeIn({thankPT, thankEN, thankImage}, 0.55)
-            waitIfAlive(4)
-            fadeOut({thankPT, thankEN, thankImage}, 0.5)
-            thankPT:Destroy()
-            thankEN:Destroy()
-            thankImage:Destroy()
-
-            if not overlay.Parent then return end
-
-            -- Slide 2: creator credits, with the two images side-by-side below the text.
-            local creditPT = addText(
-                "CreditPT",
-                "PT-BR 🇧🇷\nlibrary criada por LZN (Lezin)♥️",
-                UDim2.new(0.06, 0, 0.20, 0),
-                UDim2.new(0.88, 0, 0, 68),
-                17,
-                Color3.fromRGB(255, 220, 120)
-            )
-            local creditEN = addText(
-                "CreditEN",
-                "EN 🇺🇸\nlibrary by LZN (Lezin)♥️",
-                UDim2.new(0.06, 0, 0.34, 0),
-                UDim2.new(0.88, 0, 0, 68),
-                17,
-                Color3.fromRGB(255, 220, 120)
-            )
-            local creditImage1 = addImage(
-                "LZNLogoImage",
-                "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
-                "LZN_intro_logo.png",
-                UDim2.new(0.5, -155, 0.53, 0),
-                UDim2.new(0, 140, 0, 170)
-            )
-            local creditImage2 = addImage(
-                "ManhattanCreditImage",
-                "https://i.ibb.co/gLZkkcZR/manhattan.png",
-                "LZN_intro_manhattan.png",
-                UDim2.new(0.5, 15, 0.53, 0),
-                UDim2.new(0, 140, 0, 170)
-            )
-
-            fadeIn({creditPT, creditEN, creditImage1, creditImage2}, 0.55)
-            waitIfAlive(4)
-            fadeOut({creditPT, creditEN, creditImage1, creditImage2}, 0.5)
-
-            if overlay and overlay.Parent then overlay:Destroy() end
-            if ScreenGui and ScreenGui.Parent then
-                MainFrame.Visible = true
-                ToggleHubBtn.Visible = true
-                HubOpen = true
-                HubScale.Scale = 0.72
-                TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                    Scale = 1
-                }):Play()
-                if BackgroundMusic and BGMText.Text ~= "OFF" then BackgroundMusic:Resume() end
-            end
-        end)
-
-    else
-        MainFrame.Visible = true
-        ToggleHubBtn.Visible = true
-        HubOpen = true
+    local function AddOwnerText(name, content, color, height, fontSize)
+        local label = Instance.new("TextLabel")
+        label.Name = name
+        label.Size = UDim2.new(1, -8, 0, height)
+        label.BackgroundTransparency = 1
+        label.BorderSizePixel = 0
+        label.Font = Enum.Font.GothamBold
+        label.Text = content
+        label.TextColor3 = color or Color3.fromRGB(235, 242, 255)
+        label.TextSize = fontSize or 12
+        label.TextWrapped = true
+        label.TextXAlignment = Enum.TextXAlignment.Center
+        label.TextYAlignment = Enum.TextYAlignment.Center
+        label.LayoutOrder = #ownerPage:GetChildren() + 1
+        label.Parent = ownerPage
+        return label
     end
+
+    local function AddOwnerImage(name, url, fileName, height)
+        local image = Instance.new("ImageLabel")
+        image.Name = name
+        image.Size = UDim2.new(1, -8, 0, height)
+        image.BackgroundColor3 = Color3.fromRGB(12, 17, 27)
+        image.BackgroundTransparency = 0.2
+        image.BorderSizePixel = 0
+        image.ScaleType = Enum.ScaleType.Fit
+        image.LayoutOrder = #ownerPage:GetChildren() + 1
+        image.Parent = ownerPage
+        Instance.new("UICorner", image).CornerRadius = UDim.new(0, 10)
+        AddGlow(image, accentColor, 1, 0.55)
+
+        local localAsset = LoadBackgroundAsset(url, fileName)
+        if localAsset then
+            image.Image = localAsset
+        else
+            image.Visible = false
+        end
+        return image
+    end
+
+    AddOwnerText(
+        "OwnerThankYouPT",
+        "PT-BR 🇧🇷\nobrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️",
+        Color3.fromRGB(235, 242, 255),
+        54,
+        12
+    )
+    AddOwnerText(
+        "OwnerThankYouEN",
+        "EN 🇺🇸\nThank(s) you for using my library, life🤭 I mean, angel😅❤️",
+        Color3.fromRGB(235, 242, 255),
+        54,
+        12
+    )
+    AddOwnerImage(
+        "OwnerThankYouImage",
+        "https://i.ibb.co/8nsVqWrh/1795746809383.jpg",
+        "LZN_intro_thanks.jpg",
+        190
+    )
+
+    AddOwnerText(
+        "OwnerCreditPT",
+        "PT-BR 🇧🇷\nlibrary criada por LZN (Lezin)♥️",
+        Color3.fromRGB(255, 220, 120),
+        48,
+        14
+    )
+    AddOwnerText(
+        "OwnerCreditEN",
+        "EN 🇺🇸\nlibrary by LZN (Lezin)♥️",
+        Color3.fromRGB(255, 220, 120),
+        48,
+        14
+    )
+    AddOwnerImage(
+        "OwnerLZNLogoImage",
+        "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
+        "LZN_intro_logo.png",
+        170
+    )
+    AddOwnerImage(
+        "OwnerManhattanImage",
+        "https://i.ibb.co/gLZkkcZR/manhattan.png",
+        "LZN_intro_manhattan.png",
+        170
+    )
+
+    -- Mantém a abertura normal do hub na página principal, não na aba Owner.
+    SetPage("Game")
 
     UpdateHubHeight()
     return Window
