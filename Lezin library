@@ -330,9 +330,7 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
     elseif ownerTab then
         task.spawn(function()
             local imageAssets = {
-                {"https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_intro_thanks.jpg", 190},
-                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170},
-                {"https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", 170}
+                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170}
             }
             for _, item in ipairs(imageAssets) do
                 if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
