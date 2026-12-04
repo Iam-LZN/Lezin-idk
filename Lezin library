@@ -307,6 +307,121 @@ local function ResolveRealGameName(productInfo)
     return "Mapa #" .. tostring(game.PlaceId)
 end
 
+-- Toda a apresentacao Owner fica fora de CreateWindow para poupar registradores locais.
+local function CreateOwnerPresentation(Window, LoadBackgroundAsset, MainFrame, TweenService, GetActiveTabName)
+    local ownerTab
+    local sideImage
+    local sideTween
+    local shouldShowSideImage = false
+
+    local okTab, tabError = pcall(function()
+        ownerTab = Window:CreateTab("Owner of library (1)", "user")
+        ownerTab:AddParagraph(
+            "Obrigado por usar a Library! • PT-BR 🇧🇷",
+            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
+        )
+        ownerTab:AddParagraph(
+            "Thank you for using the Library! • EN 🇺🇸",
+            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
+        )
+        ownerTab:AddDivider()
+        ownerTab:AddParagraph(
+            "Creator / Criador",
+            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
+        )
+    end)
+    if not okTab then
+        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(tabError))
+        return function() end
+    end
+
+    local function setSideImageVisible(visible)
+        shouldShowSideImage = visible and true or false
+        if not sideImage then return end
+        if sideTween then pcall(function() sideTween:Cancel() end) end
+        sideImage.Visible = shouldShowSideImage
+        if shouldShowSideImage then
+            sideImage.Position = UDim2.new(0.5, -70, 0.5, -70)
+            sideImage.ImageTransparency = 0.12
+            sideTween = TweenService:Create(
+                sideImage,
+                TweenInfo.new(0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+                {Position = UDim2.new(1, 14, 0.5, -70), ImageTransparency = 0}
+            )
+            sideTween:Play()
+        end
+    end
+
+    task.spawn(function()
+        local function loadImage(url, fileName)
+            local ok, asset = pcall(LoadBackgroundAsset, url, fileName)
+            if ok and type(asset) == "string" and asset ~= "" then return asset end
+            if not ok then warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset)) end
+            return nil
+        end
+
+        -- Duas imagens internas, lado a lado.
+        local imageRow = Instance.new("Frame")
+        imageRow.Name = "OwnerImagesRow"
+        imageRow.Size = UDim2.new(1, -4, 0, 142)
+        imageRow.BackgroundTransparency = 1
+        imageRow.LayoutOrder = 9999
+        imageRow.Parent = ownerTab.Page
+
+        local rowLayout = Instance.new("UIListLayout")
+        rowLayout.FillDirection = Enum.FillDirection.Horizontal
+        rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+        rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        rowLayout.Padding = UDim.new(0, 8)
+        rowLayout.Parent = imageRow
+
+        local thankAsset = loadImage("https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_intro_thanks.jpg")
+        local manhattanAsset = loadImage("https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png")
+        local assets = {
+            {Asset = thankAsset, Name = "OwnerThanksImage", Order = 1},
+            {Asset = manhattanAsset, Name = "OwnerManhattanImage", Order = 2}
+        }
+        for _, item in ipairs(assets) do
+            if item.Asset then
+                local image = Instance.new("ImageLabel")
+                image.Name = item.Name
+                image.Size = UDim2.new(0.5, -4, 1, 0)
+                image.BackgroundColor3 = Color3.fromRGB(12, 16, 25)
+                image.BackgroundTransparency = 0.2
+                image.BorderSizePixel = 0
+                image.Image = item.Asset
+                image.ScaleType = Enum.ScaleType.Fit
+                image.LayoutOrder = item.Order
+                image.Parent = imageRow
+                Instance.new("UICorner", image).CornerRadius = UDim.new(0, 9)
+            end
+        end
+
+        -- Logo externa, exibida somente enquanto a aba Owner estiver selecionada.
+        local logoAsset = loadImage("https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png")
+        if logoAsset and MainFrame and MainFrame.Parent then
+            sideImage = Instance.new("ImageLabel")
+            sideImage.Name = "OwnerSideLogoImage"
+            sideImage.Size = UDim2.new(0, 140, 0, 140)
+            sideImage.Position = UDim2.new(0.5, -70, 0.5, -70)
+            sideImage.BackgroundTransparency = 1
+            sideImage.BorderSizePixel = 0
+            sideImage.Image = logoAsset
+            sideImage.ScaleType = Enum.ScaleType.Fit
+            sideImage.ImageTransparency = 0.12
+            sideImage.Visible = false
+            sideImage.ZIndex = 120
+            sideImage.Parent = MainFrame
+            setSideImageVisible(shouldShowSideImage or GetActiveTabName() == ownerTab.Name)
+        end
+    end)
+
+    return function(visible)
+        setSideImageVisible(visible)
+    end
+end
+
 function LZNLib:CreateWindow(options)
     options = options or {}
     local hubName = options.Name or "LZNUltraHub"
@@ -2828,28 +2943,15 @@ function LZNLib:CreateWindow(options)
         return page, layout
     end
 
-    local ownerSideImage = nil
-    local ownerSideImageTween = nil
+    local ownerImageController
 
     local function SelectPublicTab(tab, silent)
         CloseAllColorPickers()
         if type(tab) == "string" then tab = TabRegistry[tab] end
         if not tab or not tab.Page or not tab.Page.Parent then return false end
         ActiveTabName = tab.Name
-        if ownerSideImage then
-            if ownerSideImageTween then pcall(function() ownerSideImageTween:Cancel() end) end
-            local showOwnerImage = tab.Name == "Owner of library (1)"
-            ownerSideImage.Visible = showOwnerImage
-            if showOwnerImage then
-                ownerSideImage.Position = UDim2.new(0.5, -70, 0.5, -70)
-                ownerSideImage.ImageTransparency = 0.12
-                ownerSideImageTween = TweenService:Create(
-                    ownerSideImage,
-                    TweenInfo.new(0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-                    {Position = UDim2.new(1, 14, 0.5, -70), ImageTransparency = 0}
-                )
-                ownerSideImageTween:Play()
-            end
+        if ownerImageController then
+            ownerImageController(tab.Name == "Owner of library (1)")
         end
         ActiveContainer = tab.Page
         ContentContainer.Visible = false
@@ -6263,104 +6365,14 @@ end
     end
 
 
-    -- Aba do criador: a imagem principal aparece ao lado do Hub somente nesta aba.
-    local ownerTab
-    local ownerTabOk, ownerTabErr = pcall(function()
-        ownerTab = Window:CreateTab("Owner of library (1)", "user")
-        ownerTab:AddParagraph(
-            "Obrigado por usar a Library! • PT-BR 🇧🇷",
-            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
-        )
-        ownerTab:AddParagraph(
-            "Thank you for using the Library! • EN 🇺🇸",
-            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
-        )
-        ownerTab:AddDivider()
-        ownerTab:AddParagraph(
-            "Creator / Criador",
-            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
-        )
-    end)
-    if not ownerTabOk then
-        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
-    elseif ownerTab then
-        task.spawn(function()
-            local function loadOwnerImage(url, fileName)
-                local ok, asset = pcall(LoadBackgroundAsset, url, fileName)
-                if ok and type(asset) == "string" and asset ~= "" then return asset end
-                if not ok then warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset)) end
-                return nil
-            end
-
-            -- Duas imagens restantes dentro do Hub, lado a lado.
-            local imageRow = Instance.new("Frame")
-            imageRow.Name = "OwnerImagesRow"
-            imageRow.Size = UDim2.new(1, -4, 0, 142)
-            imageRow.BackgroundTransparency = 1
-            imageRow.LayoutOrder = 9999
-            imageRow.Parent = ownerTab.Page
-
-            local rowLayout = Instance.new("UIListLayout")
-            rowLayout.FillDirection = Enum.FillDirection.Horizontal
-            rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-            rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-            rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-            rowLayout.Padding = UDim.new(0, 8)
-            rowLayout.Parent = imageRow
-
-            local thankAsset = loadOwnerImage("https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_intro_thanks.jpg")
-            local manhattanAsset = loadOwnerImage("https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png")
-            local rowImages = {
-                {Asset = thankAsset, Name = "OwnerThanksImage", Order = 1},
-                {Asset = manhattanAsset, Name = "OwnerManhattanImage", Order = 2}
-            }
-            for _, item in ipairs(rowImages) do
-                if item.Asset then
-                    local image = Instance.new("ImageLabel")
-                    image.Name = item.Name
-                    image.Size = UDim2.new(0.5, -4, 1, 0)
-                    image.BackgroundColor3 = Color3.fromRGB(12, 16, 25)
-                    image.BackgroundTransparency = 0.2
-                    image.BorderSizePixel = 0
-                    image.Image = item.Asset
-                    image.ScaleType = Enum.ScaleType.Fit
-                    image.LayoutOrder = item.Order
-                    image.Parent = imageRow
-                    Instance.new("UICorner", image).CornerRadius = UDim.new(0, 9)
-                end
-            end
-
-            -- Esta terceira imagem fica fora do Hub e só é exibida na aba Owner.
-            local sideAsset = loadOwnerImage(
-                "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
-                "LZN_intro_logo.png"
-            )
-            if sideAsset and MainFrame and MainFrame.Parent then
-                ownerSideImage = Instance.new("ImageLabel")
-                ownerSideImage.Name = "OwnerSideLogoImage"
-                ownerSideImage.Size = UDim2.new(0, 140, 0, 140)
-                ownerSideImage.AnchorPoint = Vector2.new(0, 0)
-                ownerSideImage.Position = UDim2.new(0.5, -70, 0.5, -70)
-                ownerSideImage.BackgroundTransparency = 1
-                ownerSideImage.BorderSizePixel = 0
-                ownerSideImage.Image = sideAsset
-                ownerSideImage.ScaleType = Enum.ScaleType.Fit
-                ownerSideImage.ImageTransparency = 0.12
-                ownerSideImage.Visible = false
-                ownerSideImage.ZIndex = 120
-                ownerSideImage.Parent = MainFrame
-                if ActiveTabName == ownerTab.Name then
-                    ownerSideImage.Visible = true
-                    ownerSideImageTween = TweenService:Create(
-                        ownerSideImage,
-                        TweenInfo.new(0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-                        {Position = UDim2.new(1, 14, 0.5, -70), ImageTransparency = 0}
-                    )
-                    ownerSideImageTween:Play()
-                end
-            end
-        end)
-    end
+    -- Criacao isolada para nao aumentar os registradores locais de CreateWindow.
+    ownerImageController = CreateOwnerPresentation(
+        Window,
+        LoadBackgroundAsset,
+        MainFrame,
+        TweenService,
+        function() return ActiveTabName end
+    )
 
     UpdateHubHeight()
     return Window
