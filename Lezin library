@@ -307,54 +307,6 @@ local function ResolveRealGameName(productInfo)
     return "Mapa #" .. tostring(game.PlaceId)
 end
 
-local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
-    local ownerTab
-    local ownerTabOk, ownerTabErr = pcall(function()
-        ownerTab = Window:CreateTab("Owner of library (1)", "user")
-        ownerTab:AddParagraph(
-            "Obrigado por usar a Library! • PT-BR 🇧🇷",
-            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
-        )
-        ownerTab:AddParagraph(
-            "Thank you for using the Library! • EN 🇺🇸",
-            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
-        )
-        ownerTab:AddDivider()
-        ownerTab:AddParagraph(
-            "Creator / Criador",
-            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
-        )
-    end)
-    if not ownerTabOk then
-        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
-    elseif ownerTab then
-        task.spawn(function()
-            local imageAssets = {
-                {"https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_intro_thanks.jpg", 190},
-                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170},
-                {"https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", 170}
-            }
-            for _, item in ipairs(imageAssets) do
-                if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
-                local ok, asset = pcall(LoadBackgroundAsset, item[1], item[2])
-                if ok and type(asset) == "string" and asset ~= "" then
-                    pcall(function()
-                        ownerTab:AddImage({
-                            Image = asset,
-                            Size = UDim2.new(1, 0, 0, item[3]),
-                            ScaleType = Enum.ScaleType.Fit,
-                            Radius = 10
-                        })
-                    end)
-                elseif not ok then
-                    warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset))
-                end
-                task.wait(0.15)
-            end
-        end)
-    end
-end
-
 function LZNLib:CreateWindow(options)
     options = options or {}
     local hubName = options.Name or "LZNUltraHub"
@@ -6293,8 +6245,51 @@ end
     end
 
 
-    -- Aba do criador em funcao separada para reduzir os registradores locais.
-    CreateOwnerPresentation(Window, LoadBackgroundAsset)
+    -- Aba do criador. A criacao dos elementos e imediata; downloads ficam em
+    -- tarefas separadas para nunca bloquear a inicializacao da Library.
+    local ownerTab
+    local ownerTabOk, ownerTabErr = pcall(function()
+        ownerTab = Window:CreateTab("Owner of library (1)", "user")
+        ownerTab:AddParagraph(
+            "Obrigado por usar a Library! • PT-BR 🇧🇷",
+            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
+        )
+        ownerTab:AddParagraph(
+            "Thank you for using the Library! • EN 🇺🇸",
+            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
+        )
+        ownerTab:AddDivider()
+        ownerTab:AddParagraph(
+            "Creator / Criador",
+            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
+        )
+    end)
+    if not ownerTabOk then
+        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
+    elseif ownerTab then
+        task.spawn(function()
+            local imageAssets = {
+                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170}
+            }
+            for _, item in ipairs(imageAssets) do
+                if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
+                local ok, asset = pcall(LoadBackgroundAsset, item[1], item[2])
+                if ok and type(asset) == "string" and asset ~= "" then
+                    pcall(function()
+                        ownerTab:AddImage({
+                            Image = asset,
+                            Size = UDim2.new(1, 0, 0, item[3]),
+                            ScaleType = Enum.ScaleType.Fit,
+                            Radius = 10
+                        })
+                    end)
+                elseif not ok then
+                    warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset))
+                end
+                task.wait(0.15)
+            end
+        end)
+    end
 
     UpdateHubHeight()
     return Window
