@@ -6245,8 +6245,9 @@ end
     end
 
 
-    -- Aba do criador. A criacao dos elementos e imediata; downloads ficam em
-    -- tarefas separadas para nunca bloquear a inicializacao da Library.
+    -- Executa a aba Owner em uma funcao separada para nao consumir os registradores
+    -- locais da funcao CreateWindow, que ja esta proxima do limite do Luau.
+    (function(Window, LoadBackgroundAsset)
     local ownerTab
     local ownerTabOk, ownerTabErr = pcall(function()
         ownerTab = Window:CreateTab("Owner of library (1)", "user")
@@ -6292,6 +6293,7 @@ end
             end
         end)
     end
+    end)(Window, LoadBackgroundAsset)
 
     UpdateHubHeight()
     return Window
