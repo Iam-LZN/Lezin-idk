@@ -364,7 +364,7 @@ function LZNLib:CreateWindow(options)
     local musicId = options.MusicId or "rbxassetid://132631534724831"
     local musicVolume = options.MusicVolume or 0.12
     local accentColor = Color3.fromRGB(255, 196, 0)
-    local customInventoryEnabled = options.CustomInventory == true
+    local customInventoryEnabled = options.CustomInventory == false
 
     local toggleOnSoundId = options.ToggleOnSound or "rbxassetid://131390520971848"
     local toggleOffSoundId = options.ToggleOffSound or "rbxassetid://17208361335"
