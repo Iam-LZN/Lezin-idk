@@ -6326,24 +6326,19 @@ end
                 17,
                 Color3.fromRGB(255, 220, 120)
             )
-            local creditImage1 = addImage(
-                "LZNLogoImage",
-                "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
-                "LZN_intro_logo.png",
-                UDim2.new(0.5, -155, 0.53, 0),
-                UDim2.new(0, 140, 0, 170)
-            )
-            local creditImage2 = addImage(
+            -- A logo principal nao aparece na apresentacao inicial:
+            -- ela fica reservada para a lateral do hub quando a aba Owner abre.
+            local creditImage = addImage(
                 "ManhattanCreditImage",
                 "https://i.ibb.co/gLZkkcZR/manhattan.png",
                 "LZN_intro_manhattan.png",
-                UDim2.new(0.5, 15, 0.53, 0),
+                UDim2.new(0.5, -70, 0.53, 0),
                 UDim2.new(0, 140, 0, 170)
             )
 
-            fadeIn({creditPT, creditEN, creditImage1, creditImage2}, 0.55)
+            fadeIn({creditPT, creditEN, creditImage}, 0.55)
             waitIfAlive(4)
-            fadeOut({creditPT, creditEN, creditImage1, creditImage2}, 0.5)
+            fadeOut({creditPT, creditEN, creditImage}, 0.5)
 
             if overlay and overlay.Parent then overlay:Destroy() end
             if ScreenGui and ScreenGui.Parent then
