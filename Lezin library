@@ -195,6 +195,13 @@ local function CreateCustomIcon(parent, iconType, color, sizePx)
         part(10, 9, 0, 1.5, 0, false)
         part(6, 3, 0, -4, 0, true)
         part(6, 2, 0, 1, 0, true)
+    elseif iconType == "owner" then
+        part(10, 2.5, 0, 3.5, 0, true)
+        part(2.2, 6, -4, 0, 0, true)
+        part(2.2, 6, 4, 0, 0, true)
+        part(2.5, 7, 0, -0.5, 0, true)
+        part(4.5, 2.2, -2, -2, 35, true)
+        part(4.5, 2.2, 2, -2, -35, true)
     end
 
     return holder
@@ -393,7 +400,6 @@ function LZNLib:CreateWindow(options)
     Window.NotificationSFX = {SFX.NotifySuccess, SFX.NotifyError, SFX.NotifyFail, SFX.NotifyWarning}
     Window.NotificationSoundIndex = 0
 
-    -- Centralized MultiDropdown audio: called by every generated MultiDropdown instance.
     local function PlayMultiDropdownEvent(soundId)
         if not sfxEnabled or type(soundId) ~= "string" or soundId == "" then return end
 
@@ -409,7 +415,6 @@ function LZNLib:CreateWindow(options)
             SoundService:PlayLocalSound(sound)
         end)
 
-        -- Fallback for environments where PlayLocalSound does not start playback.
         if not sound.IsPlaying then
             pcall(function() sound:Play() end)
         end
@@ -492,14 +497,13 @@ function LZNLib:CreateWindow(options)
     HubBackground.Parent = MainFrame
     Instance.new("UICorner", HubBackground).CornerRadius = UDim.new(0, 18)
 
-    -- Decorações nos quatro cantos do Hub (imagens solicitadas pelo criador).
     local HubCornerImages = {}
     local cornerImageConfigs = {
-    {Name = "HubCornerTopLeft", Image = "rbxassetid://106261030857073", Position = UDim2.new(0, -18, 0, -18), Anchor = Vector2.new(0, 0)},
-    {Name = "HubCornerTopRight", Image = "rbxassetid://88446643995980", Position = UDim2.new(1, 18, 0, -18), Anchor = Vector2.new(1, 0)},
-    {Name = "HubCornerBottomLeft", Image = "rbxassetid://87889714605932", Position = UDim2.new(0, -18, 1, 18), Anchor = Vector2.new(0, 1)},
-    {Name = "HubCornerBottomRight", Image = "rbxassetid://136647219424901", Position = UDim2.new(1, 18, 1, 18), Anchor = Vector2.new(1, 1)}
-}
+        {Name = "HubCornerTopLeft", Image = "rbxassetid://106261030857073", Position = UDim2.new(0, -18, 0, -18), Anchor = Vector2.new(0, 0)},
+        {Name = "HubCornerTopRight", Image = "rbxassetid://88446643995980", Position = UDim2.new(1, 18, 0, -18), Anchor = Vector2.new(1, 0)},
+        {Name = "HubCornerBottomLeft", Image = "rbxassetid://87889714605932", Position = UDim2.new(0, -18, 1, 18), Anchor = Vector2.new(0, 1)},
+        {Name = "HubCornerBottomRight", Image = "rbxassetid://136647219424901", Position = UDim2.new(1, 18, 1, 18), Anchor = Vector2.new(1, 1)}
+    }
     for _, cfg in ipairs(cornerImageConfigs) do
         local cornerImage = Instance.new("ImageLabel")
         cornerImage.Name = cfg.Name
@@ -836,9 +840,36 @@ function LZNLib:CreateWindow(options)
     PlayerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
     PlayerLayout.Parent = PlayerPage
 
-    local function MakePageTab(label, iconName, order)
+    local OwnerPage = Instance.new("ScrollingFrame")
+    OwnerPage.Name = "OwnerPage"
+    OwnerPage.Size = UDim2.new(0.92, 0, 1, -120)
+    OwnerPage.Position = UDim2.new(0.04, 0, 0, 114)
+    OwnerPage.BackgroundTransparency = 1
+    OwnerPage.BorderSizePixel = 0
+    OwnerPage.ScrollBarThickness = 3
+    OwnerPage.ScrollBarImageColor3 = accentColor
+    OwnerPage.CanvasSize = UDim2.new(0, 0, 0, 0)
+    OwnerPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    OwnerPage.Visible = false
+    OwnerPage.ZIndex = 23
+    OwnerPage.Parent = MainFrame
+
+    local OwnerPad = Instance.new("UIPadding")
+    OwnerPad.PaddingTop = UDim.new(0, 2)
+    OwnerPad.PaddingBottom = UDim.new(0, 14)
+    OwnerPad.PaddingLeft = UDim.new(0, 2)
+    OwnerPad.PaddingRight = UDim.new(0, 4)
+    OwnerPad.Parent = OwnerPage
+
+    local OwnerLayout = Instance.new("UIListLayout")
+    OwnerLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    OwnerLayout.Padding = UDim.new(0, 10)
+    OwnerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    OwnerLayout.Parent = OwnerPage
+
+    local function MakePageTab(label, iconName, order, customWidth)
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(0, 108, 1, 0)
+        b.Size = UDim2.new(0, customWidth or 108, 1, 0)
         b.LayoutOrder = order
         b.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
         b.BackgroundTransparency = 0.5
@@ -848,11 +879,11 @@ function LZNLib:CreateWindow(options)
         AddClickEffect(b)
 
         local ic = CreateCustomIcon(b, iconName, Color3.fromRGB(190, 210, 230), 12)
-        ic.Position = UDim2.new(0, 14, 0.5, -6)
+        ic.Position = UDim2.new(0, 12, 0.5, -6)
 
         local tx = Instance.new("TextLabel")
-        tx.Size = UDim2.new(1, -30, 1, 0)
-        tx.Position = UDim2.new(0, 30, 0, 0)
+        tx.Size = UDim2.new(1, -28, 1, 0)
+        tx.Position = UDim2.new(0, 28, 0, 0)
         tx.BackgroundTransparency = 1
         tx.Text = label
         tx.TextColor3 = Color3.fromRGB(190, 210, 230)
@@ -864,9 +895,9 @@ function LZNLib:CreateWindow(options)
         return b, tx, ic
     end
 
-    -- HUB tab removida conforme pedido
-    local GameTab, GameTabText, GameTabIcon = MakePageTab("GAME", "game", 1)
-    local PlayerTab, PlayerTabText, PlayerTabIcon = MakePageTab("PLAYER", "player", 2)
+    local GameTab, GameTabText, GameTabIcon = MakePageTab("GAME", "game", 1, 96)
+    local PlayerTab, PlayerTabText, PlayerTabIcon = MakePageTab("PLAYER", "player", 2, 104)
+    local OwnerTab, OwnerTabText, OwnerTabIcon = MakePageTab("Owner of library (1)", "owner", 3, 166)
     local HomeTab, HomeTabText, HomeTabIcon = nil, nil, nil
 
     local function SetTabColor(iconFrame, labelObj, active)
@@ -889,16 +920,23 @@ function LZNLib:CreateWindow(options)
     local function SetPage(page)
         CloseAllColorPickers()
         CurrentPage = page
-        ContentContainer.Visible = false  -- HUB removido
+        ContentContainer.Visible = false
         GamePage.Visible = page == "Game"
         PlayerPage.Visible = page == "Player"
+        OwnerPage.Visible = page == "Owner"
 
         if page == "Game" then
             ActiveContainer = GamePage
             ActiveTabName = nil
+            UpdateTabNavigation(GameTab)
         elseif page == "Player" then
             ActiveContainer = PlayerPage
             ActiveTabName = nil
+            UpdateTabNavigation(PlayerTab)
+        elseif page == "Owner" then
+            ActiveContainer = OwnerPage
+            ActiveTabName = nil
+            UpdateTabNavigation(OwnerTab)
         else
             ActiveContainer = GamePage
             ActiveTabName = nil
@@ -917,12 +955,14 @@ function LZNLib:CreateWindow(options)
         end
         SetTabColor(GameTabIcon, GameTabText, page == "Game")
         SetTabColor(PlayerTabIcon, PlayerTabText, page == "Player")
+        SetTabColor(OwnerTabIcon, OwnerTabText, page == "Owner")
         UpdateHubHeight()
     end
 
     SetTabColor(GameTabIcon, GameTabText, true)
     GameTab.MouseButton1Click:Connect(function() PlaySFX(SFX.Tab, 1); SetPage("Game") end)
     PlayerTab.MouseButton1Click:Connect(function() PlaySFX(SFX.Tab, 1); SetPage("Player") end)
+    OwnerTab.MouseButton1Click:Connect(function() PlaySFX(SFX.Tab, 1); SetPage("Owner") end)
     SetPage("Game")
 
     local resizingCorner = false
@@ -1166,8 +1206,6 @@ function LZNLib:CreateWindow(options)
     FloatingButtonImage.Parent = ToggleHubBtn
     Instance.new("UICorner", FloatingButtonImage).CornerRadius = UDim.new(1, 0)
 
-    -- Imagem decorativa posicionada acima do botão; como filha dele, acompanha
-    -- automaticamente todo movimento/arrasto do botão flutuante.
     local FloatingFollowImage = Instance.new("ImageLabel")
     FloatingFollowImage.Name = "FloatingButtonFollowImage"
     FloatingFollowImage.Size = UDim2.new(0, 48, 0, 48)
@@ -2837,6 +2875,7 @@ function LZNLib:CreateWindow(options)
         ContentContainer.Visible = false
         GamePage.Visible = false
         PlayerPage.Visible = false
+        OwnerPage.Visible = false
         for _, entry in pairs(TabRegistry) do
             entry.Page.Visible = entry == tab
             if entry.Button then
@@ -2851,6 +2890,7 @@ function LZNLib:CreateWindow(options)
         end
         SetTabColor(GameTabIcon, GameTabText, false)
         SetTabColor(PlayerTabIcon, PlayerTabText, false)
+        SetTabColor(OwnerTabIcon, OwnerTabText, false)
         UpdateTabNavigation(tab.Button)
         CurrentPage = "Public:" .. tab.Name
         UpdateHubHeight()
@@ -2882,7 +2922,7 @@ function LZNLib:CreateWindow(options)
         button.Text = ""
         button.AutoButtonColor = false
         button.ZIndex = 25
-        button.LayoutOrder = #TabOrder + 1
+        button.LayoutOrder = #TabOrder + 4
         button.Parent = PageNav
         Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
         local tabIcon = nil
@@ -3759,8 +3799,6 @@ function LZNLib:CreateWindow(options)
         return handle
     end
 
-
-    -- Dropdown multi-select de jogadores: avatar ao lado do nome e retorno dos objetos Player.
     function Window:AddIconPlyrdropdown(cfg)
         cfg = cfg or {}
         local playerByName = {}
@@ -3803,7 +3841,6 @@ function LZNLib:CreateWindow(options)
         return self:AddMultiDropdown(userCfg)
     end
 
-    -- Dropdown UMA: opções em grade, com ícone da Manhattan Cafe no cabeçalho.
     function Window:AddMultiIconPlyrdropdown(cfg)
         return self:AddIconPlyrdropdown(cfg)
     end
@@ -3857,14 +3894,10 @@ function LZNLib:CreateWindow(options)
         title.TextXAlignment = Enum.TextXAlignment.Left
         title.Font = Enum.Font.GothamBold
         title.TextSize = 11
-        title.TextXAlignment = Enum.TextXAlignment.Left
         title.TextColor3 = Color3.fromRGB(255, 235, 218)
         title.ZIndex = 32
         title.Parent = head
 
-
-
-        -- Arte UMA nos cantos: acompanha a dropdown e fica parcialmente para fora.
         local function addUMACorner(name, asset, anchor, position)
             local image = Instance.new("ImageLabel")
             image.Name = name
@@ -3895,8 +3928,6 @@ function LZNLib:CreateWindow(options)
 
         local grid = Instance.new("UIGridLayout")
         grid.CellPadding = UDim2.fromOffset(4, 4)
-        -- O grid calcula as células na área interna já descontada pelo UIPadding.
-        -- O offset abaixo desconta somente os espaços entre colunas, evitando células estreitas.
         grid.CellSize = UDim2.new(1 / columns, -(((columns - 1) * 4) / columns), 0, 32)
         grid.SortOrder = Enum.SortOrder.LayoutOrder
         grid.Parent = gridPanel
@@ -4005,7 +4036,6 @@ function LZNLib:CreateWindow(options)
         return object
     end
 
-    -- Fábrica/despachante: cria somente o componente explicitamente pedido pelo autor/IA.
     function Window:AddAllFCdropdown(cfg)
         cfg = cfg or {}
         local rawKind = tostring(cfg.Type or cfg.Component or "")
@@ -4036,7 +4066,7 @@ function LZNLib:CreateWindow(options)
         local componentCfg = cfg.Config or cfg.Settings or {}
         return self[method](self, componentCfg)
     end
-    -- A UMA Tiselect reutiliza o visual em grade, mas ativa seleção múltipla e som próprio.
+
     function Window:AddUMAtiselect(cfg)
         cfg = cfg or {}
         local multiCfg = {}
@@ -4046,7 +4076,6 @@ function LZNLib:CreateWindow(options)
     end
     function Window:addUMAtiselect(cfg) return self:AddUMAtiselect(cfg) end
     function Window:addAllFCdropdown(cfg) return self:AddAllFCdropdown(cfg) end
-    -- Compatibilidade com scripts antigos que ainda chamam o nome anterior.
     function Window:AddAllFECB(cfg) return self:AddAllFCdropdown(cfg) end
     function Window:addAllFECB(cfg) return self:AddAllFCdropdown(cfg) end
     function Window:addIconPlyrdropdown(cfg) return self:AddIconPlyrdropdown(cfg) end
@@ -5023,425 +5052,310 @@ function LZNLib:CreateWindow(options)
         if Window.NotifyAction then Window.NotifyAction("Inventário", "Itens guardados: " .. tostring(moveCount), "info") end
     end)
 
-    local function RenderSlotVisual(btn, nameLbl, imgLbl, countLbl, itemName, imgId, countVal, isHeldOrEquipped)
-        if not itemName then
-            nameLbl.Text = ""
-            imgLbl.Image = ""
-            countLbl.Text = ""
-            btn.BackgroundColor3 = Color3.fromRGB(12, 16, 25)
-            btn.BackgroundTransparency = 0.35
-            local st = btn:FindFirstChildOfClass("UIStroke")
-            if st then
-                st.Color = accentColor
-                st.Transparency = 0.55
-                st.Thickness = 1
-            end
-            return
-        end
-
-        nameLbl.Text = itemName
-        imgLbl.Image = (imgId and imgId ~= "") and imgId or "rbxassetid://78521393913034"
-        countLbl.Text = (countVal and countVal > 1) and ("x" .. tostring(countVal)) or ""
-
-        if isHeldOrEquipped then
-            btn.BackgroundColor3 = Color3.fromRGB(255, 196, 0)
-            btn.BackgroundTransparency = 0.55
-            local st = btn:FindFirstChildOfClass("UIStroke")
-            if st then
-                st.Color = Color3.fromRGB(255, 196, 0)
-                st.Transparency = 0.05
-                st.Thickness = 2
-            end
+    local function RenderSlotVisual(btn, nameLbl, imgLbl, countLbl, itemName, imgId, countVal, isHeldOrSelected, strokeObj)
+        if itemName and countVal > 0 then
+            nameLbl.Text = itemName
+            imgLbl.Image = imgId or "rbxassetid://78521393913034"
+            imgLbl.Visible = true
+            countLbl.Text = countVal > 1 and ("x" .. tostring(countVal)) or ""
         else
-            btn.BackgroundColor3 = Color3.fromRGB(14, 20, 32)
-            btn.BackgroundTransparency = 0.22
-            local st = btn:FindFirstChildOfClass("UIStroke")
-            if st then
-                st.Color = accentColor
-                st.Transparency = 0.4
-                st.Thickness = 1.2
-            end
+            nameLbl.Text = ""
+            imgLbl.Visible = false
+            countLbl.Text = ""
+        end
+        if strokeObj then
+            strokeObj.Color = isHeldOrSelected and Color3.fromRGB(0, 255, 175) or accentColor
+            strokeObj.Thickness = isHeldOrSelected and 2 or 1.2
+            strokeObj.Transparency = isHeldOrSelected and 0.05 or 0.35
         end
     end
-
-    local function BeginItemDrag(kind, indexOrName, itemName, imgId, inputPos, slotObj)
-        if not itemName then return end
-        dragSource = { kind = kind, key = indexOrName, name = itemName, image = imgId }
-        dragStartScreen = inputPos
-        isDraggingItem = false
-    end
-
-    UserInputService.InputChanged:Connect(function(input)
-        if dragSource and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) and dragStartScreen then
-            local delta = (input.Position - dragStartScreen).Magnitude
-            if delta > 14 then
-                isDraggingItem = true
-                DragGhost.Visible = true
-                DragGhost.Position = UDim2.new(0, input.Position.X - 26, 0, input.Position.Y - 31)
-                GhostImg.Image = dragSource.image or "rbxassetid://78521393913034"
-                GhostLbl.Text = dragSource.name or ""
-            end
-        end
-    end)
-
-    local function CompleteDropAt(screenPos)
-        if not dragSource then return end
-        local src = dragSource
-        dragSource = nil
-        DragGhost.Visible = false
-
-        if not isDraggingItem then
-            if src.kind == "hotbar" then
-                EquipSlot(src.key)
-                if RebuildHotbarAndBackpack then RebuildHotbarAndBackpack() end
-            elseif src.kind == "backpack" then
-                local emptySlot = nil
-                for i = 1, 10 do
-                    if not hotbarSlots[i] then
-                        emptySlot = i
-                        break
-                    end
-                end
-                if emptySlot then
-                    PlaySFX(ClickSFX, 1.08)
-                    RemoveBackpackCount(src.name, 1)
-                    hotbarSlots[emptySlot] = src.name
-                    GiveRealToolToPlayer(src.name, src.image, false)
-                    if RebuildHotbarAndBackpack then RebuildHotbarAndBackpack() end
-                end
-            end
-            isDraggingItem = false
-            return
-        end
-
-        isDraggingItem = false
-        PlaySFX(ClickSFX, 1.02)
-        local droppedOnHotbarIdx = nil
-        for i = 1, 10 do
-            local sObj = slotButtons[i]
-            if sObj and sObj.btn and sObj.btn.Visible then
-                local p0 = sObj.btn.AbsolutePosition
-                local p1 = p0 + sObj.btn.AbsoluteSize
-                if screenPos.X >= p0.X and screenPos.X <= p1.X and screenPos.Y >= p0.Y and screenPos.Y <= p1.Y then
-                    droppedOnHotbarIdx = i
-                    break
-                end
-            end
-        end
-
-        local droppedOnBackpackPanel = false
-        if BackpackPanel.Visible then
-            local b0 = BackpackPanel.AbsolutePosition
-            local b1 = b0 + BackpackPanel.AbsoluteSize
-            if screenPos.X >= b0.X and screenPos.X <= b1.X and screenPos.Y >= b0.Y and screenPos.Y <= b1.Y then
-                droppedOnBackpackPanel = true
-            end
-        end
-
-        if droppedOnHotbarIdx then
-            if src.kind == "hotbar" and src.key ~= droppedOnHotbarIdx then
-                local tmp = hotbarSlots[droppedOnHotbarIdx]
-                hotbarSlots[droppedOnHotbarIdx] = hotbarSlots[src.key]
-                hotbarSlots[src.key] = tmp
-                if equippedSlotIdx == src.key then
-                    equippedSlotIdx = droppedOnHotbarIdx
-                elseif equippedSlotIdx == droppedOnHotbarIdx then
-                    equippedSlotIdx = src.key
-                end
-            elseif src.kind == "backpack" then
-                local targetExisting = hotbarSlots[droppedOnHotbarIdx]
-                RemoveBackpackCount(src.name, 1)
-                if targetExisting then
-                    local existingTools = FindToolsByName(targetExisting)
-                    if #existingTools > 0 then
-                        SaveToolTemplate(existingTools[1])
-                    end
-                    local tEntry = EnsureBackpackEntry(targetExisting, "rbxassetid://78521393913034")
-                    tEntry.Count = tEntry.Count + 1
-                    for _, exT in ipairs(existingTools) do
-                        suppressedToolNames[targetExisting] = (suppressedToolNames[targetExisting] or 0) + 1
-                        pcall(function() exT:Destroy() end)
-                    end
-                end
-                hotbarSlots[droppedOnHotbarIdx] = src.name
-                GiveRealToolToPlayer(src.name, src.image, false)
-            end
-        elseif droppedOnBackpackPanel and src.kind == "hotbar" then
-            local hName = hotbarSlots[src.key]
-            if hName then
-                local tools = FindToolsByName(hName)
-                if #tools > 0 then
-                    SaveToolTemplate(tools[1])
-                end
-                local entry = EnsureBackpackEntry(hName, src.image)
-                entry.Count = entry.Count + math.max(#tools, 1)
-                for _, t in ipairs(tools) do
-                    suppressedToolNames[hName] = (suppressedToolNames[hName] or 0) + 1
-                    pcall(function() t:Destroy() end)
-                end
-                hotbarSlots[src.key] = nil
-                if equippedSlotIdx == src.key then
-                    equippedSlotIdx = nil
-                    EquippedActionBar.Visible = false
-                end
-            end
-        end
-
-        if RebuildHotbarAndBackpack then RebuildHotbarAndBackpack() end
-    end
-
-    UserInputService.InputEnded:Connect(function(input)
-        if dragSource and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-            CompleteDropAt(input.Position)
-        end
-    end)
 
     for i = 1, 10 do
-        local sBtn = Instance.new("TextButton")
-        sBtn.Name = "HotbarSlot_" .. tostring(i)
-        sBtn.Size = UDim2.new(0, 52, 0, 64)
-        sBtn.Position = UDim2.new(0, (i - 1) * 56, 0, 2)
-        sBtn.BackgroundColor3 = Color3.fromRGB(14, 20, 32)
-        sBtn.BackgroundTransparency = 0.22
-        sBtn.Text = ""
-        sBtn.ZIndex = 7
-        sBtn.Parent = HotbarFrame
-        Instance.new("UICorner", sBtn).CornerRadius = UDim.new(0, 9)
-        local sStroke = AddGlow(sBtn, accentColor, 1.2, 0.4)
+        local keyNum = (i == 10) and "0" or tostring(i)
+        local slotBtn = Instance.new("TextButton")
+        slotBtn.Name = "HotbarSlot_" .. keyNum
+        slotBtn.Size = UDim2.new(0, 48, 0, 62)
+        slotBtn.Position = UDim2.new(0, (i - 1) * 53, 0, 3)
+        slotBtn.BackgroundColor3 = Color3.fromRGB(10, 14, 22)
+        slotBtn.BackgroundTransparency = 0.22
+        slotBtn.Text = ""
+        slotBtn.ZIndex = 7
+        slotBtn.Parent = HotbarFrame
+        Instance.new("UICorner", slotBtn).CornerRadius = UDim.new(0, 9)
+        local st = AddGlow(slotBtn, accentColor, 1.2, 0.35)
+        AddClickEffect(slotBtn)
 
-        local nLbl = Instance.new("TextLabel")
-        nLbl.Size = UDim2.new(1, -4, 0, 14)
-        nLbl.Position = UDim2.new(0, 2, 0, 2)
-        nLbl.BackgroundTransparency = 1
-        nLbl.TextColor3 = Color3.fromRGB(235, 246, 255)
-        nLbl.Font = Enum.Font.GothamBold
-        nLbl.TextSize = 8
-        nLbl.TextTruncate = Enum.TextTruncate.AtEnd
-        nLbl.ZIndex = 8
-        nLbl.Parent = sBtn
+        local topName = Instance.new("TextLabel")
+        topName.Size = UDim2.new(1, -4, 0, 13)
+        topName.Position = UDim2.new(0, 2, 0, 2)
+        topName.BackgroundTransparency = 1
+        topName.Text = ""
+        topName.TextColor3 = Color3.fromRGB(235, 245, 255)
+        topName.Font = Enum.Font.GothamBold
+        topName.TextSize = 8
+        topName.TextTruncate = Enum.TextTruncate.AtEnd
+        topName.ZIndex = 8
+        topName.Parent = slotBtn
 
-        local iLbl = Instance.new("ImageLabel")
-        iLbl.Size = UDim2.new(0, 30, 0, 30)
-        iLbl.Position = UDim2.new(0.5, -15, 0.5, -9)
-        iLbl.BackgroundTransparency = 1
-        iLbl.ScaleType = Enum.ScaleType.Fit
-        iLbl.ZIndex = 8
-        iLbl.Parent = sBtn
+        local iconImg = Instance.new("ImageLabel")
+        iconImg.Size = UDim2.new(0, 32, 0, 32)
+        iconImg.Position = UDim2.new(0.5, -16, 0.5, -13)
+        iconImg.BackgroundTransparency = 1
+        iconImg.Visible = false
+        iconImg.ZIndex = 8
+        iconImg.Parent = slotBtn
 
-        local cLbl = Instance.new("TextLabel")
-        cLbl.Size = UDim2.new(1, -6, 0, 12)
-        cLbl.Position = UDim2.new(0, 3, 1, -14)
-        cLbl.BackgroundTransparency = 1
-        cLbl.TextColor3 = Color3.fromRGB(255, 196, 0)
-        cLbl.Font = Enum.Font.GothamBlack
-        cLbl.TextSize = 9
-        cLbl.TextXAlignment = Enum.TextXAlignment.Right
-        cLbl.ZIndex = 9
-        cLbl.Parent = sBtn
+        local keyBadge = Instance.new("TextLabel")
+        keyBadge.Size = UDim2.new(0, 14, 0, 12)
+        keyBadge.Position = UDim2.new(0, 3, 1, -13)
+        keyBadge.BackgroundTransparency = 1
+        keyBadge.Text = keyNum
+        keyBadge.TextColor3 = Color3.fromRGB(255, 196, 0)
+        keyBadge.Font = Enum.Font.GothamBlack
+        keyBadge.TextSize = 9
+        keyBadge.TextXAlignment = Enum.TextXAlignment.Left
+        keyBadge.ZIndex = 9
+        keyBadge.Parent = slotBtn
 
-        slotButtons[i] = { btn = sBtn, nameLbl = nLbl, imgLbl = iLbl, countLbl = cLbl, stroke = sStroke }
+        local countBadge = Instance.new("TextLabel")
+        countBadge.Size = UDim2.new(0, 28, 0, 12)
+        countBadge.Position = UDim2.new(1, -30, 1, -13)
+        countBadge.BackgroundTransparency = 1
+        countBadge.Text = ""
+        countBadge.TextColor3 = Color3.fromRGB(255, 210, 75)
+        countBadge.Font = Enum.Font.GothamBlack
+        countBadge.TextSize = 9
+        countBadge.TextXAlignment = Enum.TextXAlignment.Right
+        countBadge.ZIndex = 9
+        countBadge.Parent = slotBtn
 
-        sBtn.InputBegan:Connect(function(input)
+        slotBtn.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                local itemName = hotbarSlots[i]
-                if itemName then
-                    BeginItemDrag("hotbar", i, itemName, iLbl.Image, input.Position, slotButtons[i])
+                if hotbarSlots[i] then
+                    dragSource = {From = "Hotbar", Slot = i, Name = hotbarSlots[i], Image = iconImg.Image}
+                    dragStartScreen = input.Position
+                    isDraggingItem = false
                 end
             end
         end)
+
+        slotBtn.MouseButton1Click:Connect(function()
+            if not isDraggingItem then
+                EquipSlot(i)
+            end
+        end)
+
+        slotButtons[i] = {
+            Button = slotBtn,
+            Name = topName,
+            Image = iconImg,
+            Count = countBadge,
+            Stroke = st
+        }
     end
 
     local BackpackToggleBtn = Instance.new("TextButton")
-    BackpackToggleBtn.Name = "BackpackToggleBtn"
+    BackpackToggleBtn.Name = "BackpackToggle"
     BackpackToggleBtn.Size = UDim2.new(0, 44, 0, 44)
-    BackpackToggleBtn.Position = UDim2.new(0, 10 * 56 + 4, 0.5, -22)
-    BackpackToggleBtn.BackgroundColor3 = Color3.fromRGB(12, 18, 30)
-    BackpackToggleBtn.BackgroundTransparency = 0.2
+    BackpackToggleBtn.Position = UDim2.new(0, 536, 0.5, -22)
+    BackpackToggleBtn.BackgroundColor3 = Color3.fromRGB(12, 17, 27)
+    BackpackToggleBtn.BackgroundTransparency = 0.18
     BackpackToggleBtn.Text = ""
     BackpackToggleBtn.ZIndex = 8
     BackpackToggleBtn.Parent = HotbarFrame
-    Instance.new("UICorner", BackpackToggleBtn).CornerRadius = UDim.new(0, 12)
-    AddGlow(BackpackToggleBtn, accentColor, 1.4, 0.3)
+    Instance.new("UICorner", BackpackToggleBtn).CornerRadius = UDim.new(0, 10)
+    AddGlow(BackpackToggleBtn, accentColor, 1.3, 0.3)
     AddClickEffect(BackpackToggleBtn)
 
-    local bpIcon = CreateCustomIcon(BackpackToggleBtn, "backpack", Color3.fromRGB(255, 196, 0), 18)
-    bpIcon.Position = UDim2.new(0.5, -9, 0.5, -9)
+    local BpIcon = CreateCustomIcon(BackpackToggleBtn, "backpack", Color3.fromRGB(255, 196, 0), 18)
+    BpIcon.Position = UDim2.new(0.5, -9, 0.5, -9)
+    BpIcon.ZIndex = 9
 
     BackpackToggleBtn.MouseButton1Click:Connect(function()
+        PlaySFX(ClickSFX, 1.05)
         backpackOpen = not backpackOpen
-        PlaySFX(DropdownSFX, backpackOpen and 1.12 or 0.92)
         BackpackPanel.Visible = backpackOpen
+        if Window.NotifyAction then Window.NotifyAction("Mochila", backpackOpen and "Mochila aberta" or "Mochila fechada", "info") end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragSource and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            if dragStartScreen and (input.Position - dragStartScreen).Magnitude > 6 then
+                isDraggingItem = true
+                DragGhost.Visible = true
+                GhostLbl.Text = dragSource.Name
+                GhostImg.Image = dragSource.Image or "rbxassetid://78521393913034"
+                DragGhost.Position = UDim2.new(0, input.Position.X - 26, 0, input.Position.Y - 31)
+            end
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if dragSource and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+            DragGhost.Visible = false
+            if isDraggingItem then
+                local pos = input.Position
+                local targetSlot = nil
+                for idx = 1, 10 do
+                    local b = slotButtons[idx].Button
+                    local bpPos = b.AbsolutePosition
+                    local bpSize = b.AbsoluteSize
+                    if pos.X >= bpPos.X and pos.X <= bpPos.X + bpSize.X and pos.Y >= bpPos.Y and pos.Y <= bpPos.Y + bpSize.Y then
+                        targetSlot = idx
+                        break
+                    end
+                end
+
+                local insideBackpack = false
+                if BackpackPanel.Visible then
+                    local pPos = BackpackPanel.AbsolutePosition
+                    local pSize = BackpackPanel.AbsoluteSize
+                    if pos.X >= pPos.X and pos.X <= pPos.X + pSize.X and pos.Y >= pPos.Y and pos.Y <= pPos.Y + pSize.Y then
+                        insideBackpack = true
+                    end
+                end
+
+                if targetSlot then
+                    if dragSource.From == "Hotbar" then
+                        local oldTarget = hotbarSlots[targetSlot]
+                        hotbarSlots[targetSlot] = dragSource.Name
+                        hotbarSlots[dragSource.Slot] = oldTarget
+                        if equippedSlotIdx == dragSource.Slot then
+                            equippedSlotIdx = targetSlot
+                        elseif equippedSlotIdx == targetSlot then
+                            equippedSlotIdx = dragSource.Slot
+                        end
+                    elseif dragSource.From == "Backpack" then
+                        local oldTarget = hotbarSlots[targetSlot]
+                        if oldTarget and oldTarget ~= dragSource.Name then
+                            local oldTools = FindToolsByName(oldTarget)
+                            local oldImg = (#oldTools > 0) and GetItemImage(oldTools[1]) or "rbxassetid://78521393913034"
+                            local oldEntry = EnsureBackpackEntry(oldTarget, oldImg)
+                            for _, ot in ipairs(oldTools) do
+                                suppressedToolNames[oldTarget] = (suppressedToolNames[oldTarget] or 0) + 1
+                                pcall(function() ot:Destroy() end)
+                                oldEntry.Count = oldEntry.Count + 1
+                            end
+                        end
+
+                        local bpQty = 0
+                        for _, entry in ipairs(backpackItems) do
+                            if entry.Name == dragSource.Name then
+                                bpQty = entry.Count
+                                break
+                            end
+                        end
+
+                        if bpQty > 0 then
+                            RemoveBackpackCount(dragSource.Name, bpQty)
+                            hotbarSlots[targetSlot] = dragSource.Name
+                            for n = 1, bpQty do
+                                GiveRealToolToPlayer(dragSource.Name, dragSource.Image, false)
+                            end
+                        end
+                    end
+                elseif insideBackpack and dragSource.From == "Hotbar" then
+                    local itemName = dragSource.Name
+                    local tools = FindToolsByName(itemName)
+                    if #tools > 0 then
+                        SaveToolTemplate(tools[1])
+                        local entry = EnsureBackpackEntry(itemName, GetItemImage(tools[1]))
+                        for _, t in ipairs(tools) do
+                            suppressedToolNames[itemName] = (suppressedToolNames[itemName] or 0) + 1
+                            pcall(function() t:Destroy() end)
+                            entry.Count = entry.Count + 1
+                        end
+                    end
+                    hotbarSlots[dragSource.Slot] = nil
+                    if equippedSlotIdx == dragSource.Slot then
+                        equippedSlotIdx = nil
+                        EquippedActionBar.Visible = false
+                    end
+                end
+            end
+
+            task.defer(function()
+                isDraggingItem = false
+                dragSource = nil
+                dragStartScreen = nil
+            end)
+        end
     end)
 
     SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
-        searchQuery = string.lower(SearchBox.Text or "")
-        if RebuildHotbarAndBackpack then RebuildHotbarAndBackpack() end
+        searchQuery = string.lower(SearchBox.Text)
     end)
 
-    local function RebuildBackpackGrid()
-        for _, ch in ipairs(BackpackScroll:GetChildren()) do
-            if ch:IsA("TextButton") then ch:Destroy() end
+    local hotbarKeyMap = {
+        [Enum.KeyCode.One] = 1,
+        [Enum.KeyCode.Two] = 2,
+        [Enum.KeyCode.Three] = 3,
+        [Enum.KeyCode.Four] = 4,
+        [Enum.KeyCode.Five] = 5,
+        [Enum.KeyCode.Six] = 6,
+        [Enum.KeyCode.Seven] = 7,
+        [Enum.KeyCode.Eight] = 8,
+        [Enum.KeyCode.Nine] = 9,
+        [Enum.KeyCode.Zero] = 10
+    }
+
+    UserInputService.InputBegan:Connect(function(input, gp)
+        if gp then return end
+        if not customInventoryEnabled then return end
+        local idx = hotbarKeyMap[input.KeyCode]
+        if idx then
+            EquipSlot(idx)
         end
-        backpackButtons = {}
-
-        local inHotbarMap = {}
-        for i = 1, 10 do
-            if hotbarSlots[i] then
-                inHotbarMap[hotbarSlots[i]] = true
-            end
-        end
-
-        local onlyBackpack = {}
-        for _, bEntry in ipairs(backpackItems) do
-            if not inHotbarMap[bEntry.Name] and bEntry.Count > 0 then
-                table.insert(onlyBackpack, { Name = bEntry.Name, Image = bEntry.Image, Count = bEntry.Count })
-            end
-        end
-
-        for idx, itemData in ipairs(onlyBackpack) do
-            local matches = (searchQuery == "") or string.find(string.lower(itemData.Name), searchQuery, 1, true) ~= nil
-            if matches then
-                local bCard = Instance.new("TextButton")
-                bCard.Size = UDim2.new(0, 48, 0, 62)
-                bCard.LayoutOrder = idx
-                bCard.BackgroundColor3 = Color3.fromRGB(15, 22, 36)
-                bCard.BackgroundTransparency = 0.22
-                bCard.Text = ""
-                bCard.ZIndex = 16
-                bCard.Parent = BackpackScroll
-                Instance.new("UICorner", bCard).CornerRadius = UDim.new(0, 8)
-                local bStroke = AddGlow(bCard, accentColor, 1.1, 0.4)
-
-                local nL = Instance.new("TextLabel")
-                nL.Size = UDim2.new(1, -4, 0, 13)
-                nL.Position = UDim2.new(0, 2, 0, 2)
-                nL.BackgroundTransparency = 1
-                nL.Text = itemData.Name
-                nL.TextColor3 = Color3.fromRGB(235, 246, 255)
-                nL.Font = Enum.Font.GothamBold
-                nL.TextSize = 8
-                nL.TextTruncate = Enum.TextTruncate.AtEnd
-                nL.ZIndex = 17
-                nL.Parent = bCard
-
-                local iL = Instance.new("ImageLabel")
-                iL.Size = UDim2.new(0, 28, 0, 28)
-                iL.Position = UDim2.new(0.5, -14, 0.5, -8)
-                iL.BackgroundTransparency = 1
-                iL.ScaleType = Enum.ScaleType.Fit
-                iL.Image = itemData.Image
-                iL.ZIndex = 17
-                iL.Parent = bCard
-
-                local cL = Instance.new("TextLabel")
-                cL.Size = UDim2.new(1, -4, 0, 12)
-                cL.Position = UDim2.new(0, 2, 1, -13)
-                cL.BackgroundTransparency = 1
-                cL.Text = itemData.Count > 1 and ("x" .. tostring(itemData.Count)) or ""
-                cL.TextColor3 = Color3.fromRGB(255, 196, 0)
-                cL.Font = Enum.Font.GothamBlack
-                cL.TextSize = 8
-                cL.TextXAlignment = Enum.TextXAlignment.Right
-                cL.ZIndex = 18
-                cL.Parent = bCard
-
-                local entryObj = { btn = bCard, stroke = bStroke }
-                table.insert(backpackButtons, entryObj)
-
-                bCard.InputBegan:Connect(function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                        BeginItemDrag("backpack", itemData.Name, itemData.Name, itemData.Image, input.Position, entryObj)
-                    end
-                end)
-            end
-        end
-    end
+    end)
 
     RebuildHotbarAndBackpack = function()
-        local hasAnyHotbar = false
-        for i = 1, 10 do
-            if hotbarSlots[i] then
-                hasAnyHotbar = true
-                break
-            end
-        end
-        local hasAnyBackpack = false
-        for _, bE in ipairs(backpackItems) do
-            if bE.Count > 0 then
-                hasAnyBackpack = true
-                break
-            end
-        end
-
-        local anyItemAtAll = hasAnyHotbar or hasAnyBackpack
-        HotbarFrame.Visible = anyItemAtAll
-        if not anyItemAtAll then
-            BackpackPanel.Visible = false
-            backpackOpen = false
+        if not customInventoryEnabled then
+            HotbarFrame.Visible = false
             EquippedActionBar.Visible = false
-            equippedSlotIdx = nil
+            BackpackPanel.Visible = false
+            return
         end
 
-        for i = 1, 10 do
-            local itemName = hotbarSlots[i]
-            local sObj = slotButtons[i]
-            if itemName then
-                local tools = FindToolsByName(itemName)
-                local imgId = (#tools > 0 and GetItemImage(tools[1])) or (toolTemplates[itemName] and GetItemImage(toolTemplates[itemName])) or "rbxassetid://78521393913034"
-                local totalCount = math.max(#tools, 1)
-                local isEq = (equippedSlotIdx == i)
-                RenderSlotVisual(sObj.btn, sObj.nameLbl, sObj.imgLbl, sObj.countLbl, itemName, imgId, totalCount, isEq)
-            else
-                RenderSlotVisual(sObj.btn, sObj.nameLbl, sObj.imgLbl, sObj.countLbl, nil, nil, nil, false)
-            end
-        end
+        local liveCounts = {}
+        local liveImages = {}
+        local heldToolName = nil
 
-        RebuildBackpackGrid()
-    end
-
-    local function SyncPlayerToolsToInventory()
-        local countsNow = {}
-        local texByName = {}
-
-        local bp = Player:FindFirstChildOfClass("Backpack")
-        if bp then
-            for _, t in ipairs(bp:GetChildren()) do
-                if t:IsA("Tool") then
-                    SaveToolTemplate(t)
-                    countsNow[t.Name] = (countsNow[t.Name] or 0) + 1
-                    if t.TextureId and t.TextureId ~= "" then texByName[t.Name] = t.TextureId end
-                end
-            end
-        end
-        if Player.Character then
-            for _, t in ipairs(Player.Character:GetChildren()) do
-                if t:IsA("Tool") then
-                    SaveToolTemplate(t)
-                    countsNow[t.Name] = (countsNow[t.Name] or 0) + 1
-                    if t.TextureId and t.TextureId ~= "" then texByName[t.Name] = t.TextureId end
+        local function scanContainer(container, isChar)
+            if not container then return end
+            for _, item in ipairs(container:GetChildren()) do
+                if item:IsA("Tool") then
+                    SaveToolTemplate(item)
+                    liveCounts[item.Name] = (liveCounts[item.Name] or 0) + 1
+                    liveImages[item.Name] = GetItemImage(item)
+                    if isChar then
+                        heldToolName = item.Name
+                    end
                 end
             end
         end
 
-        for name, cnt in pairs(countsNow) do
+        scanContainer(Player:FindFirstChildOfClass("Backpack"), false)
+        scanContainer(Player.Character, true)
+
+        for name, count in pairs(liveCounts) do
             local prev = lastKnownToolCounts[name] or 0
-            local sup = suppressedToolNames[name] or 0
-            if cnt > prev then
-                local added = cnt - prev
+            if count > prev then
+                local added = count - prev
+                local sup = suppressedToolNames[name] or 0
                 if sup > 0 then
-                    local skip = math.min(sup, added)
-                    suppressedToolNames[name] = sup - skip
-                    added = added - skip
+                    local consumed = math.min(sup, added)
+                    suppressedToolNames[name] = sup - consumed
+                    added = added - consumed
                 end
                 if added > 0 then
-                    local alreadyInHotbar = false
+                    local inHotbar = false
                     for s = 1, 10 do
                         if hotbarSlots[s] == name then
-                            alreadyInHotbar = true
+                            inHotbar = true
                             break
                         end
                     end
-                    if not alreadyInHotbar then
+                    if not inHotbar then
                         for s = 1, 10 do
                             if not hotbarSlots[s] then
                                 hotbarSlots[s] = name
@@ -5452,680 +5366,391 @@ function LZNLib:CreateWindow(options)
                 end
             end
         end
+        lastKnownToolCounts = liveCounts
 
         for s = 1, 10 do
-            local hName = hotbarSlots[s]
-            if hName then
-                local inWorldOrBp = (countsNow[hName] or 0) > 0
-                local inBackpackQueue = false
-                for _, bE in ipairs(backpackItems) do
-                    if bE.Name == hName and bE.Count > 0 then
-                        inBackpackQueue = true
+            local itemName = hotbarSlots[s]
+            if itemName and (liveCounts[itemName] or 0) <= 0 then
+                hotbarSlots[s] = nil
+                if equippedSlotIdx == s then
+                    equippedSlotIdx = nil
+                end
+            end
+        end
+
+        if heldToolName then
+            local foundHeld = false
+            for s = 1, 10 do
+                if hotbarSlots[s] == heldToolName then
+                    equippedSlotIdx = s
+                    foundHeld = true
+                    break
+                end
+            end
+            if not foundHeld then
+                for s = 1, 10 do
+                    if not hotbarSlots[s] then
+                        hotbarSlots[s] = heldToolName
+                        equippedSlotIdx = s
                         break
                     end
                 end
-                if not inWorldOrBp and not inBackpackQueue then
-                    hotbarSlots[s] = nil
-                    if equippedSlotIdx == s then
-                        equippedSlotIdx = nil
-                        EquippedActionBar.Visible = false
-                    end
+            end
+        else
+            equippedSlotIdx = nil
+        end
+
+        local hasAnyHotbarItem = false
+        for s = 1, 10 do
+            local name = hotbarSlots[s]
+            local count = name and (liveCounts[name] or 0) or 0
+            if name and count > 0 then
+                hasAnyHotbarItem = true
+            end
+            local ui = slotButtons[s]
+            RenderSlotVisual(ui.Button, ui.Name, ui.Image, ui.Count, name, name and liveImages[name] or nil, count, equippedSlotIdx == s, ui.Stroke)
+        end
+
+        HotbarFrame.Visible = hasAnyHotbarItem or (#backpackItems > 0) or backpackOpen
+        EquippedActionBar.Visible = (equippedSlotIdx ~= nil) and (hotbarSlots[equippedSlotIdx] ~= nil)
+        BackpackPanel.Visible = backpackOpen
+
+        local filtered = {}
+        for _, entry in ipairs(backpackItems) do
+            if entry.Count > 0 then
+                if searchQuery == "" or string.find(string.lower(entry.Name), searchQuery, 1, true) then
+                    table.insert(filtered, entry)
                 end
             end
         end
 
-        lastKnownToolCounts = countsNow
-        RebuildHotbarAndBackpack()
+        for i = 1, math.max(#filtered, #backpackButtons) do
+            local entry = filtered[i]
+            local btnObj = backpackButtons[i]
+            if entry then
+                if not btnObj then
+                    local b = Instance.new("TextButton")
+                    b.Size = UDim2.new(0, 48, 0, 62)
+                    b.BackgroundColor3 = Color3.fromRGB(14, 19, 30)
+                    b.BackgroundTransparency = 0.18
+                    b.Text = ""
+                    b.ZIndex = 16
+                    b.Parent = BackpackScroll
+                    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+                    local st = AddGlow(b, accentColor, 1, 0.4)
+                    AddClickEffect(b)
+
+                    local nLbl = Instance.new("TextLabel")
+                    nLbl.Size = UDim2.new(1, -4, 0, 13)
+                    nLbl.Position = UDim2.new(0, 2, 0, 2)
+                    nLbl.BackgroundTransparency = 1
+                    nLbl.TextColor3 = Color3.fromRGB(235, 245, 255)
+                    nLbl.Font = Enum.Font.GothamBold
+                    nLbl.TextSize = 8
+                    nLbl.TextTruncate = Enum.TextTruncate.AtEnd
+                    nLbl.ZIndex = 17
+                    nLbl.Parent = b
+
+                    local iImg = Instance.new("ImageLabel")
+                    iImg.Size = UDim2.new(0, 32, 0, 32)
+                    iImg.Position = UDim2.new(0.5, -16, 0.5, -12)
+                    iImg.BackgroundTransparency = 1
+                    iImg.ZIndex = 17
+                    iImg.Parent = b
+
+                    local cLbl = Instance.new("TextLabel")
+                    cLbl.Size = UDim2.new(0, 28, 0, 12)
+                    cLbl.Position = UDim2.new(1, -30, 1, -13)
+                    cLbl.BackgroundTransparency = 1
+                    cLbl.TextColor3 = Color3.fromRGB(255, 210, 75)
+                    cLbl.Font = Enum.Font.GothamBlack
+                    cLbl.TextSize = 9
+                    cLbl.TextXAlignment = Enum.TextXAlignment.Right
+                    cLbl.ZIndex = 17
+                    cLbl.Parent = b
+
+                    btnObj = {Button = b, Name = nLbl, Image = iImg, Count = cLbl, Stroke = st, ItemName = nil}
+                    backpackButtons[i] = btnObj
+
+                    b.InputBegan:Connect(function(input)
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                            if btnObj.ItemName then
+                                dragSource = {From = "Backpack", Name = btnObj.ItemName, Image = iImg.Image}
+                                dragStartScreen = input.Position
+                                isDraggingItem = false
+                            end
+                        end
+                    end)
+                end
+
+                btnObj.ItemName = entry.Name
+                btnObj.Button.Visible = true
+                RenderSlotVisual(btnObj.Button, btnObj.Name, btnObj.Image, btnObj.Count, entry.Name, entry.Image, entry.Count, false, btnObj.Stroke)
+            elseif btnObj then
+                btnObj.ItemName = nil
+                btnObj.Button.Visible = false
+            end
+        end
     end
 
-    task.spawn(function()
-        while InvGui.Parent do
-            if customInventoryEnabled then
-                pcall(function()
-                    StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-                end)
-                SyncPlayerToolsToInventory()
-            end
-            task.wait(0.25)
-        end
-    end)
-
-    RunService.Heartbeat:Connect(function()
+    RunService.RenderStepped:Connect(function()
+        if not ScreenGui.Parent then return end
         local char = Player.Character
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
         local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+
+        if hum and godModeActive then
+            if hum.MaxHealth ~= math.huge then hum.MaxHealth = math.huge end
+            if hum.Health ~= math.huge then hum.Health = math.huge end
+        end
 
         if hrp then
-            for dTool, active in pairs(droppedToolRegistry) do
-                if active and dTool and dTool.Parent == workspace then
-                    local handle = dTool:FindFirstChild("Handle") or dTool:FindFirstChildWhichIsA("BasePart")
-                    if handle and (handle.Position - hrp.Position).Magnitude <= 5.5 then
-                        CollectDroppedTool(dTool)
-                    end
-                elseif not dTool or dTool.Parent ~= workspace then
-                    droppedToolRegistry[dTool] = nil
-                end
-            end
-        end
-
-        if godModeActive and char and hum and hrp then
-            pcall(function()
-                if hum:GetState() == Enum.HumanoidStateType.Dead then
-                    hum:ChangeState(Enum.HumanoidStateType.Running)
-                end
-                hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-                hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
-                hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-                hum:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, false)
-                hum.BreakJointsOnDeath = false
-                hum.MaxHealth = math.huge
-                hum.Health = math.huge
-                local vel = hrp.AssemblyLinearVelocity
-                if math.abs(vel.Y) > 110 then
-                    hrp.AssemblyLinearVelocity = Vector3.new(vel.X * 0.4, 0, vel.Z * 0.4)
-                end
-                if hrp.Position.Y > workspace.FallenPartsDestroyHeight + 20 then
-                    lastSavedPos = hrp.Position
-                elseif lastSavedPos then
+            if hrp.Position.Y > workspace.FallenPartsDestroyHeight + 35 then
+                lastSavedPos = hrp.Position
+            elseif godModeActive and lastSavedPos and hrp.Position.Y <= workspace.FallenPartsDestroyHeight + 22 then
+                pcall(function()
                     hrp.CFrame = CFrame.new(lastSavedPos + Vector3.new(0, 3.5, 0))
                     hrp.AssemblyLinearVelocity = Vector3.zero
                     hrp.AssemblyAngularVelocity = Vector3.zero
-                end
-            end)
+                end)
+            end
         end
 
-        if antiFlingActive and hrp then
-            pcall(function()
-                if hrp.AssemblyAngularVelocity.Magnitude > 35 then
-                    hrp.AssemblyAngularVelocity = Vector3.zero
+        if antiFlingActive then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= Player and plr.Character then
+                    for _, otherPart in ipairs(plr.Character:GetDescendants()) do
+                        if otherPart:IsA("BasePart") then
+                            otherPart.CanCollide = false
+                        end
+                    end
                 end
-            end)
+            end
         end
 
         if platformActive and platformPart and hrp then
-            if not platformFixedY then
+            if platformFixedY == nil then
                 platformFixedY = hrp.Position.Y - 3.6
             end
             platformPart.Position = Vector3.new(hrp.Position.X, platformFixedY, hrp.Position.Z)
         end
+
+        RebuildHotbarAndBackpack()
     end)
 
-
-    local function LoadBackgroundAsset(url, fileName)
-        local assetGetter = type(getcustomasset) == "function" and getcustomasset
-            or (type(getsynasset) == "function" and getsynasset)
-        if not assetGetter or type(writefile) ~= "function" then
-            warn("[LZN] getcustomasset/getsynasset e writefile são necessários para carregar imagens locais.")
-            return nil
-        end
-
-        local function isImage(data)
-            if type(data) ~= "string" or #data < 128 then return false end
-            return data:sub(1, 8) == string.char(137) .. "PNG\r\n\26\n"
-                or data:sub(1, 3) == string.char(255, 216, 255)
-        end
-
-        local cached = false
-        if type(isfile) == "function" and type(readfile) == "function" then
-            local ok, exists = pcall(isfile, fileName)
-            if ok and exists then
-                local readOk, bytes = pcall(readfile, fileName)
-                cached = readOk and isImage(bytes)
+    local function LoadBackgroundAsset(imageLabel, fileName, url)
+        if not imageLabel then return end
+        pcall(function()
+            if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("LZNHub") then
+                makefolder("LZNHub")
             end
-        end
-
-        if not cached then
-            local body
-            local requestFns = {}
-            if type(request) == "function" then table.insert(requestFns, request) end
-            if type(http_request) == "function" then table.insert(requestFns, http_request) end
-            if type(syn) == "table" and type(syn.request) == "function" then table.insert(requestFns, syn.request) end
-            if type(http) == "table" and type(http.request) == "function" then table.insert(requestFns, http.request) end
-
-            for _, req in ipairs(requestFns) do
-                local ok, response = pcall(req, {
-                    Url = url,
-                    Method = "GET",
-                    Headers = {["User-Agent"] = "Mozilla/5.0", ["Accept"] = "image/png,image/jpeg,*/*"}
-                })
-                if ok and type(response) == "table" then
-                    local status = tonumber(response.StatusCode or response.Status or response.status_code)
-                    local candidate = response.Body or response.body
-                    if (not status or (status >= 200 and status < 300)) and isImage(candidate) then
-                        body = candidate
-                        break
+            local path = "LZNHub/" .. fileName
+            local hasFile = type(isfile) == "function" and isfile(path)
+            if not hasFile and type(writefile) == "function" then
+                local req = (type(request) == "function" and request)
+                    or (type(http_request) == "function" and http_request)
+                    or (syn and type(syn.request) == "function" and syn.request)
+                    or (http and type(http.request) == "function" and http.request)
+                local raw = nil
+                if req then
+                    local ok, res = pcall(function()
+                        return req({Url = url, Method = "GET", Headers = {["User-Agent"] = "Roblox/WinInet"}})
+                    end)
+                    if ok and res then
+                        raw = res.Body or res.body
                     end
                 end
-            end
-
-            if not body then
-                local ok, candidate = pcall(function() return game:HttpGet(url) end)
-                if ok and isImage(candidate) then body = candidate end
-            end
-
-            if not body then
-                warn("[LZN] Não foi possível baixar a imagem: " .. tostring(url))
-                return nil
-            end
-
-            local writeOk, writeErr = pcall(writefile, fileName, body)
-            if not writeOk then
-                warn("[LZN] writefile falhou (" .. tostring(fileName) .. "): " .. tostring(writeErr))
-                return nil
-            end
-        end
-
-        local ok, localAsset = pcall(assetGetter, fileName)
-        if ok and type(localAsset) == "string" and localAsset ~= "" then
-            return localAsset
-        end
-        warn("[LZN] getcustomasset não conseguiu resolver: " .. tostring(fileName))
-        return nil
-    end
-
-    HubBackground.Image = LoadBackgroundAsset(bgImage, "LZN_hub_background.jpg") or ""
-    HubBackground.ScaleType = Enum.ScaleType.Stretch
-    FloatingButtonImage.Image = floatImage
-    FloatingButtonImage.ScaleType = Enum.ScaleType.Stretch
-
-
-    local followAsset = LoadBackgroundAsset(
-        "https://i.ibb.co/0ybrnxbc/1795767300499.png",
-        "LZN_floating_button_follow.png"
-    )
-    if followAsset then
-        FloatingFollowImage.Image = followAsset
-    else
-        warn("[LZN] A imagem acima do botão flutuante não pôde ser carregada.")
-    end
-
-    -- Shader original do arquivo Shaders by LZN (Lezin), embutido para funcionar como toggle.
-    local LZN_SHADER_SOURCE = [=[local Lighting = game:GetService("Lighting")
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local Terrain = workspace:FindFirstChildOfClass("Terrain")
-
-local PREFIX = "LZNRTX_"
-
-local Config = {
-    Preset = "ULTRA",
-    Enabled = true,
-    Adaptive = true,
-    Water = true,
-    RealisticLighting = true,
-    Shadows = true,
-    Bloom = true,
-    SunRays = true,
-    ColorGrading = true,
-    DepthOfField = false,
-    DayToNightSeconds = 480,
-    ShowClock = true,
-    LockedSaturation = 0.36
-}
-
-local Presets = {
-    ULTRA = {
-        Bloom = 0.27,
-        SunRays = 0.17,
-        Contrast = 0.18,
-        Shadow = 0.18,
-        Saturation = 0.36
-    },
-    HIGH = {
-        Bloom = 0.21,
-        SunRays = 0.12,
-        Contrast = 0.13,
-        Shadow = 0.32,
-        Saturation = 0.30
-    },
-    MEDIUM = {
-        Bloom = 0.12,
-        SunRays = 0.07,
-        Contrast = 0.09,
-        Shadow = 0.48,
-        Saturation = 0.24
-    },
-    LOW = {
-        Bloom = 0.06,
-        SunRays = 0.025,
-        Contrast = 0.05,
-        Shadow = 0.72,
-        Saturation = 0.16
-    }
-}
-
-local Original = {
-    GlobalShadows = Lighting.GlobalShadows,
-    ShadowSoftness = Lighting.ShadowSoftness,
-    EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
-    EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
-    ClockTime = Lighting.ClockTime,
-    Brightness = Lighting.Brightness,
-    ExposureCompensation = Lighting.ExposureCompensation
-}
-
-local WaterOriginal = {}
-
-if Terrain then
-    pcall(function()
-        WaterOriginal.WaterColor = Terrain.WaterColor
-        WaterOriginal.WaterTransparency = Terrain.WaterTransparency
-        WaterOriginal.WaterReflectance = Terrain.WaterReflectance
-        WaterOriginal.WaterWaveSize = Terrain.WaterWaveSize
-        WaterOriginal.WaterWaveSpeed = Terrain.WaterWaveSpeed
-    end)
-end
-
-for _, obj in ipairs(Lighting:GetChildren()) do
-    if obj.Name:sub(1, #PREFIX) == PREFIX then
-        obj:Destroy()
-    end
-end
-
-local function CreateEffect(class, name)
-    local obj = Instance.new(class)
-    obj.Name = PREFIX .. name
-    obj.Parent = Lighting
-    return obj
-end
-
-local Effects = {
-    Bloom = CreateEffect("BloomEffect", "Bloom"),
-    Color = CreateEffect("ColorCorrectionEffect", "Color"),
-    Rays = CreateEffect("SunRaysEffect", "Rays"),
-    DOF = CreateEffect("DepthOfFieldEffect", "DOF"),
-    Atmosphere = CreateEffect("Atmosphere", "Atmosphere")
-}
-
-local function SafeSet(object, property, value)
-    pcall(function()
-        object[property] = value
-    end)
-end
-
-local function ConfigurePipeline()
-    SafeSet(Lighting, "LightingStyle", Enum.LightingStyle.Realistic)
-    SafeSet(Lighting, "Technology", Enum.Technology.Future)
-    SafeSet(Lighting, "PrioritizeLightingQuality", true)
-    SafeSet(Lighting, "GlobalShadows", true)
-    SafeSet(Effects.Atmosphere, "Density", 0.28)
-    SafeSet(Effects.Atmosphere, "Offset", 0.25)
-    SafeSet(Effects.Atmosphere, "Glare", 0.12)
-    SafeSet(Effects.Atmosphere, "Haze", 0.45)
-end
-
-ConfigurePipeline()
-
-local localPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
-local playerGui = localPlayer:WaitForChild("PlayerGui")
-
-for _, gui in ipairs(playerGui:GetChildren()) do
-    if gui.Name == PREFIX .. "ClockHud" then
-        gui:Destroy()
-    end
-end
-
-local clockLabel = nil
-
-if Config.ShowClock then
-    local screenGui = Instance.new("ScreenGui")
-    screenGui.Name = PREFIX .. "ClockHud"
-    screenGui.ResetOnSpawn = false
-    screenGui.IgnoreGuiInset = false
-    screenGui.DisplayOrder = 50
-    screenGui.Parent = playerGui
-
-    local label = Instance.new("TextLabel")
-    label.Name = PREFIX .. "ClockText"
-    label.AnchorPoint = Vector2.new(0, 0)
-    label.Position = UDim2.new(0, 14, 0, 255)
-    label.Size = UDim2.new(0, 130, 0, 28)
-    label.BackgroundTransparency = 1
-    label.Font = Enum.Font.GothamBold
-    label.TextSize = 18
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.TextYAlignment = Enum.TextYAlignment.Center
-    label.TextColor3 = Color3.fromRGB(255, 255, 255)
-    label.TextStrokeTransparency = 0.25
-    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    label.Text = "08:00"
-    label.Parent = screenGui
-
-    clockLabel = label
-end
-
-local currentFPS = 60
-local qualityMultiplier = 1
-local enabled = Config.Enabled
-
-local function GetTimePhaseColor(clockTime)
-    local white = Color3.fromRGB(255, 255, 255)
-    local orange = Color3.fromRGB(255, 130, 20)
-    local deepPurple = Color3.fromRGB(115, 0, 225)
-
-    if clockTime >= 6 and clockTime < 15.5 then
-        return white
-    elseif clockTime >= 15.5 and clockTime < 18.5 then
-        local t = (clockTime - 15.5) / 3
-        return white:Lerp(orange, t)
-    elseif clockTime >= 18.5 and clockTime < 20.2 then
-        local t = (clockTime - 18.5) / 1.7
-        return orange:Lerp(deepPurple, t)
-    elseif clockTime >= 20.2 or clockTime < 5 then
-        return deepPurple
-    else
-        local t = (clockTime - 5) / 1
-        return deepPurple:Lerp(white, t)
-    end
-end
-
-local function FormatClock(clockTime)
-    local totalMinutes = math.floor((clockTime % 24) * 60)
-    local hours = math.floor(totalMinutes / 60) % 24
-    local minutes = totalMinutes % 60
-    return string.format("%02d:%02d", hours, minutes)
-end
-
-local function ApplySaturationOnly()
-    if not Effects.Color then
-        return
-    end
-    Effects.Color.Enabled = enabled and Config.ColorGrading
-    if enabled and Config.ColorGrading then
-        Effects.Color.Saturation = Config.LockedSaturation
-    else
-        Effects.Color.Saturation = 0
-    end
-end
-
-local function ApplyShader()
-    local P = Presets[Config.Preset] or Presets.ULTRA
-    local multiplier = enabled and qualityMultiplier or 0
-
-    ConfigurePipeline()
-
-    SafeSet(Lighting, "GlobalShadows", enabled and Config.Shadows or Original.GlobalShadows)
-    SafeSet(Lighting, "ShadowSoftness", enabled and P.Shadow or Original.ShadowSoftness)
-    SafeSet(Lighting, "EnvironmentDiffuseScale", enabled and 1.15 or Original.EnvironmentDiffuseScale)
-    SafeSet(Lighting, "EnvironmentSpecularScale", enabled and 1.25 or Original.EnvironmentSpecularScale)
-
-    Effects.Bloom.Enabled = enabled and Config.Bloom
-    Effects.Bloom.Intensity = P.Bloom * multiplier
-    Effects.Bloom.Size = 37
-    Effects.Bloom.Threshold = 1.06
-
-    Effects.Color.Enabled = enabled and Config.ColorGrading
-    Effects.Color.Brightness = 0.01 * multiplier
-    Effects.Color.Contrast = P.Contrast * multiplier
-    Effects.Color.Saturation = enabled and Config.LockedSaturation or 0
-    Effects.Color.TintColor = Color3.fromRGB(255, 251, 244)
-
-    Effects.Rays.Enabled = enabled and Config.SunRays
-    Effects.Rays.Intensity = P.SunRays * multiplier
-    Effects.Rays.Spread = 0.85
-
-    Effects.DOF.Enabled = enabled and Config.DepthOfField
-    Effects.DOF.FarIntensity = 0.12
-    Effects.DOF.NearIntensity = 0.04
-    Effects.DOF.FocusDistance = 35
-    Effects.DOF.InFocusRadius = 25
-
-    if Terrain and Config.Water then
-        if enabled then
-            SafeSet(Terrain, "WaterColor", Color3.fromRGB(24, 128, 168))
-            SafeSet(Terrain, "WaterTransparency", 0.16)
-            SafeSet(Terrain, "WaterReflectance", 0.55)
-            SafeSet(Terrain, "WaterWaveSize", 0.16)
-            SafeSet(Terrain, "WaterWaveSpeed", 11)
-        else
-            for property, value in pairs(WaterOriginal) do
-                SafeSet(Terrain, property, value)
-            end
-        end
-    end
-end
-
-ApplyShader()
-
-_G.LZNShadersSetEnabled = function(value)
-    enabled = value == true
-    ApplyShader()
-    if not enabled then
-        SafeSet(Lighting, "ClockTime", Original.ClockTime)
-        SafeSet(Lighting, "Brightness", Original.Brightness)
-    end
-end
-
-Effects.Color:GetPropertyChangedSignal("Saturation"):Connect(function()
-    if enabled and Config.ColorGrading and Effects.Color.Saturation ~= Config.LockedSaturation then
-        Effects.Color.Saturation = Config.LockedSaturation
-    end
-end)
-
-local cyclePhase = "DAY_TO_NIGHT"
-local cycleElapsed = 0
-local currentClockTime = 9.0
-local fullCycleDuration = Config.DayToNightSeconds * 2
-
-local frameCount = 0
-local elapsed = 0
-local adaptiveTimer = 0
-
-local lznShaderConnection = RunService.RenderStepped:Connect(function(dt)
-    frameCount += 1
-    elapsed += dt
-    adaptiveTimer += dt
-
-    if enabled then
-        if cyclePhase == "DAY_TO_NIGHT" then
-            cycleElapsed += dt
-            local progress = math.clamp(cycleElapsed / Config.DayToNightSeconds, 0, 1)
-            currentClockTime = 9 + (progress * 12)
-            if progress >= 1 then
-                cyclePhase = "CONTINUOUS"
-                cycleElapsed = 0
-            end
-        else
-            cycleElapsed += dt
-            local progress = (cycleElapsed % fullCycleDuration) / fullCycleDuration
-            currentClockTime = (21 + (progress * 24)) % 24
-        end
-
-        SafeSet(Lighting, "ClockTime", currentClockTime)
-
-        local isNight = (currentClockTime >= 19.5 or currentClockTime < 5.5)
-        local targetBrightness = isNight and 0.65 or (currentClockTime >= 16 and 1.85 or 2.6)
-        SafeSet(Lighting, "Brightness", targetBrightness * math.max(0.4, qualityMultiplier))
-
-        ApplySaturationOnly()
-
-        if clockLabel then
-            clockLabel.Text = FormatClock(currentClockTime)
-            clockLabel.TextColor3 = GetTimePhaseColor(currentClockTime)
-        end
-    end
-
-    if elapsed >= 1 then
-        currentFPS = math.floor(frameCount / elapsed)
-        frameCount = 0
-        elapsed = 0
-    end
-
-    if Config.Adaptive and adaptiveTimer >= 3 then
-        adaptiveTimer = 0
-
-        if currentFPS < 25 then
-            qualityMultiplier = math.max(0.35, qualityMultiplier - 0.2)
-        elseif currentFPS < 35 then
-            qualityMultiplier = math.max(0.55, qualityMultiplier - 0.1)
-        elseif currentFPS > 50 then
-            qualityMultiplier = math.min(1, qualityMultiplier + 0.1)
-        end
-
-        ApplyShader()
-    end
-end)
-
-_G.LZNShadersCleanup = function()
-    if lznShaderConnection then pcall(function() lznShaderConnection:Disconnect() end) end
-    for _, obj in ipairs(Lighting:GetChildren()) do
-        if obj.Name:sub(1, #PREFIX) == PREFIX then
-            obj:Destroy()
-        end
-    end
-
-    for _, gui in ipairs(playerGui:GetChildren()) do
-        if gui.Name == PREFIX .. "ClockHud" then
-            gui:Destroy()
-        end
-    end
-
-    for property, value in pairs(Original) do
-        SafeSet(Lighting, property, value)
-    end
-
-    if Terrain then
-        for property, value in pairs(WaterOriginal) do
-            SafeSet(Terrain, property, value)
-        end
-    end
-end
-]=]
-    local shaderToggle = nil
-    local function SetLZNShadersEnabled(state)
-        if state then
-            if type(_G.LZNShadersSetEnabled) == "function" then
-                pcall(_G.LZNShadersSetEnabled, true)
-            else
-                local compiler = loadstring or (type(getgenv) == "function" and getgenv().loadstring)
-                if type(compiler) ~= "function" then
-                    warn("[LZN Library] Este executor não oferece loadstring; LZN shaders não pôde iniciar.")
-                    return false
+                if (not raw or #raw == 0) then
+                    local okGet, body = pcall(function() return game:HttpGet(url) end)
+                    if okGet then raw = body end
                 end
-                local ok, chunk = pcall(compiler, LZN_SHADER_SOURCE)
-                if not ok or type(chunk) ~= "function" then
-                    warn("[LZN Library] Erro ao compilar shaders: " .. tostring(chunk))
-                    return false
+                if type(raw) == "string" and #raw > 0 then
+                    pcall(writefile, path, raw)
                 end
-                local ran, err = pcall(chunk)
-                if not ran then warn("[LZN Library] Erro ao iniciar shaders: " .. tostring(err)); return false end
             end
-        else
-            if type(_G.LZNShadersCleanup) == "function" then pcall(_G.LZNShadersCleanup) end
-            _G.LZNShadersSetEnabled = nil
-            _G.LZNShadersCleanup = nil
-        end
-        return true
-    end
-    local previousContainer = ActiveContainer
-    ActiveContainer = PlayerPage
-    shaderToggle = Window:AddToggle({
-        Text = "LZN shaders",
-        Icon = "success",
-        Default = false,
-        Callback = function(state)
-            local ok = SetLZNShadersEnabled(state)
-            if not ok and shaderToggle then shaderToggle:Set(false) end
-        end
-    })
-    ActiveContainer = previousContainer
-    SetLZNShadersEnabled(false)
-
-    -- Idioma automático: LocaleId é a fonte principal; RobloxLocaleId é fallback.
-    local LocalizationService = game:GetService("LocalizationService")
-    local locale = "en-us"
-    pcall(function() locale = Player.LocaleId end)
-    if type(locale) ~= "string" or locale == "" then
-        pcall(function() locale = LocalizationService.RobloxLocaleId end)
-    end
-    locale = string.lower(tostring(locale or "en-us"))
-    local localePrefix = string.sub(locale, 1, 2)
-    Window.LocaleId = locale
-    Window.Language = localePrefix
-    Window.LanguageName = locale
-    local autoTranslator = nil
-    pcall(function() autoTranslator = LocalizationService:GetTranslatorForPlayerAsync(Player) end)
-    local translated = {}
-    local function AutoTranslateObject(object)
-        if not autoTranslator or not object or not object.Parent then return end
-        if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then return end
-        local original = object.Text
-        if type(original) ~= "string" or original == "" or translated[original] then return end
-        local ok, result = pcall(function() return autoTranslator:Translate(object, original) end)
-        if ok and type(result) == "string" and result ~= "" then
-            translated[original] = result
-            object.Text = result
-        end
-    end
-    task.defer(function()
-        for _, object in ipairs(ScreenGui:GetDescendants()) do AutoTranslateObject(object) end
-        ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
-    end)
-
-    -- A antiga tela de apresentação foi movida para uma aba permanente.
-    -- Assim, os créditos e as imagens ficam disponíveis sem interromper a abertura da library.
-    local OwnerTab = Window:CreateTab("Owner of library (1)", "player")
-    OwnerTab:CreateSection("THANK YOU / OBRIGADO")
-    OwnerTab:AddParagraph(
-        "PT-BR 🇧🇷",
-        "Obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
-    )
-    OwnerTab:AddParagraph(
-        "EN 🇺🇸",
-        "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
-    )
-
-    local thankImageAsset = LoadBackgroundAsset(
-        "https://i.ibb.co/8nsVqWrh/1795746809383.jpg",
-        "LZN_intro_thanks.jpg"
-    )
-    if thankImageAsset then
-        OwnerTab:AddImage({
-            Image = thankImageAsset,
-            Size = UDim2.new(1, 0, 0, 170),
-            ScaleType = Enum.ScaleType.Fit,
-            Radius = 9
-        })
+            if type(getcustomasset) == "function" and type(isfile) == "function" and isfile(path) then
+                local okAsset, customId = pcall(getcustomasset, path)
+                if okAsset and type(customId) == "string" and #customId > 0 then
+                    imageLabel.Image = customId
+                    return
+                end
+            end
+            imageLabel.Image = url
+        end)
     end
 
-    OwnerTab:CreateSection("CREATOR / CRIADOR")
-    OwnerTab:AddParagraph(
-        "PT-BR 🇧🇷",
-        "Library criada por LZN (Lezin)♥️"
-    )
-    OwnerTab:AddParagraph(
-        "EN 🇺🇸",
-        "Library by LZN (Lezin)♥️"
-    )
+    LoadBackgroundAsset(HubBackground, "hub_bg.jpg", bgImage)
 
-    local creatorLogoAsset = LoadBackgroundAsset(
-        "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
-        "LZN_intro_logo.png"
-    )
-    local manhattanAsset = LoadBackgroundAsset(
-        "https://i.ibb.co/gLZkkcZR/manhattan.png",
-        "LZN_intro_manhattan.png"
-    )
-    if creatorLogoAsset then
-        OwnerTab:AddImage({
-            Image = creatorLogoAsset,
-            Size = UDim2.new(1, 0, 0, 150),
-            ScaleType = Enum.ScaleType.Fit,
-            Radius = 9
-        })
+    local OwnerMainCard = Instance.new("Frame")
+    OwnerMainCard.Name = "OwnerPresentationCard"
+    OwnerMainCard.Size = UDim2.new(1, 0, 0, 0)
+    OwnerMainCard.AutomaticSize = Enum.AutomaticSize.Y
+    OwnerMainCard.BackgroundColor3 = Color3.fromRGB(11, 15, 24)
+    OwnerMainCard.BackgroundTransparency = 0.16
+    OwnerMainCard.BorderSizePixel = 0
+    OwnerMainCard.LayoutOrder = 1
+    OwnerMainCard.ZIndex = 24
+    OwnerMainCard.Parent = OwnerPage
+    Instance.new("UICorner", OwnerMainCard).CornerRadius = UDim.new(0, 14)
+    AddGlow(OwnerMainCard, accentColor, 1.4, 0.25)
+    AddGradient(OwnerMainCard, Color3.fromRGB(16, 22, 36), Color3.fromRGB(8, 10, 16), 135)
+
+    local OwnerCardPad = Instance.new("UIPadding")
+    OwnerCardPad.PaddingTop = UDim.new(0, 12)
+    OwnerCardPad.PaddingBottom = UDim.new(0, 14)
+    OwnerCardPad.PaddingLeft = UDim.new(0, 12)
+    OwnerCardPad.PaddingRight = UDim.new(0, 12)
+    OwnerCardPad.Parent = OwnerMainCard
+
+    local OwnerCardList = Instance.new("UIListLayout")
+    OwnerCardList.SortOrder = Enum.SortOrder.LayoutOrder
+    OwnerCardList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    OwnerCardList.Padding = UDim.new(0, 10)
+    OwnerCardList.Parent = OwnerMainCard
+
+    local OwnerTitle = Instance.new("TextLabel")
+    OwnerTitle.Name = "OwnerTitle"
+    OwnerTitle.Size = UDim2.new(1, 0, 0, 26)
+    OwnerTitle.BackgroundTransparency = 1
+    OwnerTitle.Text = "LZN LIBRARY // OWNER PRESENTATION"
+    OwnerTitle.TextColor3 = accentColor
+    OwnerTitle.Font = Enum.Font.GothamBlack
+    OwnerTitle.TextSize = 13
+    OwnerTitle.LayoutOrder = 1
+    OwnerTitle.ZIndex = 25
+    OwnerTitle.Parent = OwnerMainCard
+
+    local OwnerCenterArt = Instance.new("ImageLabel")
+    OwnerCenterArt.Name = "OwnerCenterArt"
+    OwnerCenterArt.Size = UDim2.new(0, 128, 0, 128)
+    OwnerCenterArt.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
+    OwnerCenterArt.BackgroundTransparency = 0.2
+    OwnerCenterArt.Image = ""
+    OwnerCenterArt.ScaleType = Enum.ScaleType.Fit
+    OwnerCenterArt.LayoutOrder = 2
+    OwnerCenterArt.ZIndex = 25
+    OwnerCenterArt.Parent = OwnerMainCard
+    Instance.new("UICorner", OwnerCenterArt).CornerRadius = UDim.new(0, 14)
+    AddGlow(OwnerCenterArt, accentColor, 1.3, 0.28)
+    LoadBackgroundAsset(OwnerCenterArt, "intro_center.png", "https://i.ibb.co/ZRRZ9R7J/132677355849807917-1.png")
+
+    local OwnerPtTitle = Instance.new("TextLabel")
+    OwnerPtTitle.Name = "OwnerPtTitle"
+    OwnerPtTitle.Size = UDim2.new(1, 0, 0, 20)
+    OwnerPtTitle.BackgroundTransparency = 1
+    OwnerPtTitle.Text = "PORTUGUÊS (BR)"
+    OwnerPtTitle.TextColor3 = Color3.fromRGB(255, 224, 130)
+    OwnerPtTitle.Font = Enum.Font.GothamBlack
+    OwnerPtTitle.TextSize = 11
+    OwnerPtTitle.TextXAlignment = Enum.TextXAlignment.Left
+    OwnerPtTitle.LayoutOrder = 3
+    OwnerPtTitle.ZIndex = 25
+    OwnerPtTitle.Parent = OwnerMainCard
+
+    local OwnerPtBody = Instance.new("TextLabel")
+    OwnerPtBody.Name = "OwnerPtBody"
+    OwnerPtBody.Size = UDim2.new(1, 0, 0, 0)
+    OwnerPtBody.AutomaticSize = Enum.AutomaticSize.Y
+    OwnerPtBody.BackgroundColor3 = Color3.fromRGB(15, 21, 33)
+    OwnerPtBody.BackgroundTransparency = 0.25
+    OwnerPtBody.Text = "Olá, meu nome é LEZIN, criador do LZN Hub. Obrigado por usar meu script!\nEle foi feito para ser rápido, funcional e fácil de usar.\nQualquer dúvida ou sugestão, estou sempre melhorando o projeto."
+    OwnerPtBody.TextColor3 = Color3.fromRGB(240, 246, 255)
+    OwnerPtBody.Font = Enum.Font.GothamMedium
+    OwnerPtBody.TextSize = 11
+    OwnerPtBody.TextWrapped = true
+    OwnerPtBody.TextXAlignment = Enum.TextXAlignment.Left
+    OwnerPtBody.TextYAlignment = Enum.TextYAlignment.Top
+    OwnerPtBody.LayoutOrder = 4
+    OwnerPtBody.ZIndex = 25
+    OwnerPtBody.Parent = OwnerMainCard
+    Instance.new("UICorner", OwnerPtBody).CornerRadius = UDim.new(0, 10)
+    local PtBodyPad = Instance.new("UIPadding", OwnerPtBody)
+    PtBodyPad.PaddingTop = UDim.new(0, 8)
+    PtBodyPad.PaddingBottom = UDim.new(0, 8)
+    PtBodyPad.PaddingLeft = UDim.new(0, 10)
+    PtBodyPad.PaddingRight = UDim.new(0, 10)
+
+    local OwnerEnTitle = Instance.new("TextLabel")
+    OwnerEnTitle.Name = "OwnerEnTitle"
+    OwnerEnTitle.Size = UDim2.new(1, 0, 0, 20)
+    OwnerEnTitle.BackgroundTransparency = 1
+    OwnerEnTitle.Text = "ENGLISH (US)"
+    OwnerEnTitle.TextColor3 = Color3.fromRGB(255, 224, 130)
+    OwnerEnTitle.Font = Enum.Font.GothamBlack
+    OwnerEnTitle.TextSize = 11
+    OwnerEnTitle.TextXAlignment = Enum.TextXAlignment.Left
+    OwnerEnTitle.LayoutOrder = 5
+    OwnerEnTitle.ZIndex = 25
+    OwnerEnTitle.Parent = OwnerMainCard
+
+    local OwnerEnBody = Instance.new("TextLabel")
+    OwnerEnBody.Name = "OwnerEnBody"
+    OwnerEnBody.Size = UDim2.new(1, 0, 0, 0)
+    OwnerEnBody.AutomaticSize = Enum.AutomaticSize.Y
+    OwnerEnBody.BackgroundColor3 = Color3.fromRGB(15, 21, 33)
+    OwnerEnBody.BackgroundTransparency = 0.25
+    OwnerEnBody.Text = "Hello, my name is LEZIN, creator of LZN Hub. Thank you for using my script!\nIt was made to be fast, functional and easy to use.\nAny questions or suggestions, I'm always improving the project."
+    OwnerEnBody.TextColor3 = Color3.fromRGB(240, 246, 255)
+    OwnerEnBody.Font = Enum.Font.GothamMedium
+    OwnerEnBody.TextSize = 11
+    OwnerEnBody.TextWrapped = true
+    OwnerEnBody.TextXAlignment = Enum.TextXAlignment.Left
+    OwnerEnBody.TextYAlignment = Enum.TextYAlignment.Top
+    OwnerEnBody.LayoutOrder = 6
+    OwnerEnBody.ZIndex = 25
+    OwnerEnBody.Parent = OwnerMainCard
+    Instance.new("UICorner", OwnerEnBody).CornerRadius = UDim.new(0, 10)
+    local EnBodyPad = Instance.new("UIPadding", OwnerEnBody)
+    EnBodyPad.PaddingTop = UDim.new(0, 8)
+    EnBodyPad.PaddingBottom = UDim.new(0, 8)
+    EnBodyPad.PaddingLeft = UDim.new(0, 10)
+    EnBodyPad.PaddingRight = UDim.new(0, 10)
+
+    local OwnerGalleryFrame = Instance.new("Frame")
+    OwnerGalleryFrame.Name = "OwnerGalleryFrame"
+    OwnerGalleryFrame.Size = UDim2.new(1, 0, 0, 132)
+    OwnerGalleryFrame.BackgroundTransparency = 1
+    OwnerGalleryFrame.LayoutOrder = 7
+    OwnerGalleryFrame.ZIndex = 25
+    OwnerGalleryFrame.Parent = OwnerMainCard
+
+    local OwnerLeftArt = Instance.new("ImageLabel")
+    OwnerLeftArt.Name = "OwnerLeftArt"
+    OwnerLeftArt.Size = UDim2.new(0.48, 0, 1, 0)
+    OwnerLeftArt.Position = UDim2.new(0, 0, 0, 0)
+    OwnerLeftArt.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
+    OwnerLeftArt.BackgroundTransparency = 0.2
+    OwnerLeftArt.Image = ""
+    OwnerLeftArt.ScaleType = Enum.ScaleType.Fit
+    OwnerLeftArt.ZIndex = 25
+    OwnerLeftArt.Parent = OwnerGalleryFrame
+    Instance.new("UICorner", OwnerLeftArt).CornerRadius = UDim.new(0, 12)
+    AddGlow(OwnerLeftArt, accentColor, 1.2, 0.35)
+    LoadBackgroundAsset(OwnerLeftArt, "intro_left.png", "https://i.ibb.co/jksg0Q2q/images-1.jpg")
+
+    local OwnerRightArt = Instance.new("ImageLabel")
+    OwnerRightArt.Name = "OwnerRightArt"
+    OwnerRightArt.Size = UDim2.new(0.48, 0, 1, 0)
+    OwnerRightArt.Position = UDim2.new(0.52, 0, 0, 0)
+    OwnerRightArt.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
+    OwnerRightArt.BackgroundTransparency = 0.2
+    OwnerRightArt.Image = ""
+    OwnerRightArt.ScaleType = Enum.ScaleType.Fit
+    OwnerRightArt.ZIndex = 25
+    OwnerRightArt.Parent = OwnerGalleryFrame
+    Instance.new("UICorner", OwnerRightArt).CornerRadius = UDim.new(0, 12)
+    AddGlow(OwnerRightArt, accentColor, 1.2, 0.35)
+    LoadBackgroundAsset(OwnerRightArt, "intro_right.png", "https://i.ibb.co/ycf2ZnhJ/1326773634131279962.png")
+
+    local function ShowIntroOverlay()
+        MainFrame.Visible = true
+        HubScale.Scale = 1
+        HubOpen = true
+        IsAnimatingHub = false
     end
-    if manhattanAsset then
-        OwnerTab:AddImage({
-            Image = manhattanAsset,
-            Size = UDim2.new(1, 0, 0, 150),
-            ScaleType = Enum.ScaleType.Fit,
-            Radius = 9
-        })
-    end
 
-    -- Mantém a nova aba acessível, mas não força sua seleção na inicialização.
+    ShowIntroOverlay()
 
-    UpdateHubHeight()
     return Window
 end
 
