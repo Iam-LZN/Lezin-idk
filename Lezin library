@@ -309,23 +309,22 @@ end
 
 -- Toda a apresentacao Owner fica fora de CreateWindow para poupar registradores locais.
 local function CreateOwnerPresentation(Window, LoadBackgroundAsset, MainFrame, TweenService, GetActiveTabName)
-    local ownerTab
     local sideImage
     local sideTween
     local shouldShowSideImage = false
 
     local okTab, tabError = pcall(function()
-        ownerTab = Window:CreateTab("Owner of library (1)", "user")
-        ownerTab:AddParagraph(
+        LZNLib.ownerTab = Window:CreateTab("Owner of library (1)", "user")
+        LZNLib.ownerTab:AddParagraph(
             "Obrigado por usar a Library! • PT-BR 🇧🇷",
             "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
         )
-        ownerTab:AddParagraph(
+        LZNLib.ownerTab:AddParagraph(
             "Thank you for using the Library! • EN 🇺🇸",
             "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
         )
-        ownerTab:AddDivider()
-        ownerTab:AddParagraph(
+        LZNLib.ownerTab:AddDivider()
+        LZNLib.ownerTab:AddParagraph(
             "Creator / Criador",
             "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
         )
@@ -366,7 +365,7 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset, MainFrame, T
         imageRow.Size = UDim2.new(1, -4, 0, 142)
         imageRow.BackgroundTransparency = 1
         imageRow.LayoutOrder = 9999
-        imageRow.Parent = ownerTab.Page
+        imageRow.Parent = LZNLib.ownerTab.Page
 
         local rowLayout = Instance.new("UIListLayout")
         rowLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -413,7 +412,7 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset, MainFrame, T
             sideImage.Visible = false
             sideImage.ZIndex = 120
             sideImage.Parent = MainFrame
-            setSideImageVisible(shouldShowSideImage or GetActiveTabName() == ownerTab.Name)
+            setSideImageVisible(shouldShowSideImage or GetActiveTabName() == LZNLib.ownerTab.Name)
         end
     end)
 
