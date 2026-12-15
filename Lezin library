@@ -1147,10 +1147,33 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-    local HubBackgroundBlur = Instance.new("BlurEffect")
-    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
-    HubBackgroundBlur.Size = 10
-    HubBackgroundBlur.Parent = Lighting
+    -- Desfoque externo do hub. Toda a configuracao fica protegida para que
+    -- uma falha de Lighting/BlurEffect nao interrompa a inicializacao da Library.
+    local HubBackgroundBlur = nil
+    pcall(function()
+        local oldBlur = Lighting:FindFirstChild(hubName .. "_HubBackgroundBlur")
+        if oldBlur then oldBlur:Destroy() end
+        HubBackgroundBlur = Instance.new("BlurEffect")
+        HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
+        HubBackgroundBlur.Size = 10
+        HubBackgroundBlur.Parent = Lighting
+    end)
+
+    local function SetHubBackgroundBlur(targetSize, duration)
+        if not HubBackgroundBlur or not HubBackgroundBlur.Parent then return end
+        pcall(function()
+            local goal = math.clamp(tonumber(targetSize) or 0, 0, 56)
+            local time = math.max(0, tonumber(duration) or 0)
+            if time == 0 then
+                HubBackgroundBlur.Size = goal
+            else
+                TweenService:Create(HubBackgroundBlur,
+                    TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                    {Size = goal}
+                ):Play()
+            end
+        end)
+    end
 
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
@@ -1246,9 +1269,7 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
-            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = 10
-            }):Play()
+            SetHubBackgroundBlur(10, 0.25)
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1259,9 +1280,7 @@ function LZNLib:CreateWindow(options)
             end)
         else
             CloseAllColorPickers()
-            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = 0
-            }):Play()
+            SetHubBackgroundBlur(0, 0.25)
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
             })
@@ -1336,6 +1355,7 @@ function LZNLib:CreateWindow(options)
         end
         if HubBackgroundBlur then
             pcall(function() HubBackgroundBlur:Destroy() end)
+            HubBackgroundBlur = nil
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
@@ -3372,11 +3392,11 @@ function LZNLib:CreateWindow(options)
     Window.UIManager = {
         SetVisible = function(_, value)
             MainFrame.Visible = value == true
-            HubBackgroundBlur.Size = value == true and 10 or 0
+            SetHubBackgroundBlur(value == true and 10 or 0, 0)
         end,
         Toggle = function()
             MainFrame.Visible = not MainFrame.Visible
-            HubBackgroundBlur.Size = MainFrame.Visible and 10 or 0
+            SetHubBackgroundBlur(MainFrame.Visible and 10 or 0, 0)
         end,
         SetSize = function(_, size) if typeof(size) == "UDim2" then MainFrame.Size = size end end,
         SetPosition = function(_, position) if typeof(position) == "UDim2" then MainFrame.Position = position end end
