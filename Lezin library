@@ -307,6 +307,52 @@ local function ResolveRealGameName(productInfo)
     return "Mapa #" .. tostring(game.PlaceId)
 end
 
+local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
+    local ownerTab
+    local ownerTabOk, ownerTabErr = pcall(function()
+        ownerTab = Window:CreateTab("Owner of library (1)", "user")
+        ownerTab:AddParagraph(
+            "Obrigado por usar a Library! • PT-BR 🇧🇷",
+            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
+        )
+        ownerTab:AddParagraph(
+            "Thank you for using the Library! • EN 🇺🇸",
+            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
+        )
+        ownerTab:AddDivider()
+        ownerTab:AddParagraph(
+            "Creator / Criador",
+            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
+        )
+    end)
+    if not ownerTabOk then
+        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
+    elseif ownerTab then
+        task.spawn(function()
+            local imageAssets = {
+                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170}
+            }
+            for _, item in ipairs(imageAssets) do
+                if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
+                local ok, asset = pcall(LoadBackgroundAsset, item[1], item[2])
+                if ok and type(asset) == "string" and asset ~= "" then
+                    pcall(function()
+                        ownerTab:AddImage({
+                            Image = asset,
+                            Size = UDim2.new(1, 0, 0, item[3]),
+                            ScaleType = Enum.ScaleType.Fit,
+                            Radius = 10
+                        })
+                    end)
+                elseif not ok then
+                    warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset))
+                end
+                task.wait(0.15)
+            end
+        end)
+    end
+end
+
 function LZNLib:CreateWindow(options)
     options = options or {}
     local hubName = options.Name or "LZNUltraHub"
@@ -318,15 +364,25 @@ function LZNLib:CreateWindow(options)
     local accentColor = Color3.fromRGB(255, 196, 0)
     local customInventoryEnabled = options.CustomInventory == true
 
+    -- Preserve o estado original do inventario do jogo; nao force o Backpack do Roblox.
+    if options._LZNOriginalBackpackEnabled == nil then
+        options._LZNOriginalBackpackEnabled = true
+        pcall(function()
+            options._LZNOriginalBackpackEnabled = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+        end)
+    end
+
     local toggleOnSoundId = options.ToggleOnSound or "rbxassetid://131390520971848"
     local toggleOffSoundId = options.ToggleOffSound or "rbxassetid://17208361335"
     local dropdownSoundId = options.DropdownSound or "rbxassetid://2389339814"
     local clickSoundId = options.ClickSound or "rbxassetid://82845990304289"
     local sfxEnabled = options.SoundEffects ~= false
 
-    pcall(function()
-        StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not customInventoryEnabled)
-    end)
+    if customInventoryEnabled then
+        pcall(function()
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+        end)
+    end
 
     if CoreGui:FindFirstChild(hubName) then
         CoreGui[hubName]:Destroy()
@@ -518,32 +574,8 @@ function LZNLib:CreateWindow(options)
 
     MakeDraggable(MainFrame)
     Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 18)
+    AddGlow(MainFrame, accentColor, 2, 0.1)
     AddGradient(MainFrame, Color3.fromRGB(14, 18, 28), Color3.fromRGB(6, 7, 11), 135)
-
-    -- Brilho difuso em textura suave, separado da janela para não virar uma borda.
-    local VisualFX = {GlowTexture = "rbxassetid://1316045217"}
-    VisualFX.MainWindowGlow = Instance.new("ImageLabel")
-    VisualFX.MainWindowGlow.Name = "MainWindowSoftGlow"
-    VisualFX.MainWindowGlow.AnchorPoint = Vector2.new(0.5, 0.5)
-    VisualFX.MainWindowGlow.BackgroundTransparency = 1
-    VisualFX.MainWindowGlow.Image = VisualFX.GlowTexture
-    VisualFX.MainWindowGlow.ImageColor3 = accentColor
-    VisualFX.MainWindowGlow.ImageTransparency = 0.38
-    VisualFX.MainWindowGlow.ScaleType = Enum.ScaleType.Stretch
-    VisualFX.MainWindowGlow.ZIndex = MainFrame.ZIndex - 1
-    VisualFX.MainWindowGlow.Parent = ScreenGui
-
-    function VisualFX.UpdateMainWindowGlow()
-        local absPos = MainFrame.AbsolutePosition
-        local absSize = MainFrame.AbsoluteSize
-        VisualFX.MainWindowGlow.Position = UDim2.fromOffset(absPos.X + absSize.X / 2, absPos.Y + absSize.Y / 2)
-        VisualFX.MainWindowGlow.Size = UDim2.fromOffset(absSize.X + 100, absSize.Y + 100)
-        VisualFX.MainWindowGlow.Visible = MainFrame.Visible
-    end
-    MainFrame:GetPropertyChangedSignal("AbsolutePosition"):Connect(VisualFX.UpdateMainWindowGlow)
-    MainFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(VisualFX.UpdateMainWindowGlow)
-    MainFrame:GetPropertyChangedSignal("Visible"):Connect(VisualFX.UpdateMainWindowGlow)
-    VisualFX.UpdateMainWindowGlow()
 
     local HubScale = Instance.new("UIScale")
     HubScale.Scale = 1
@@ -1125,6 +1157,12 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
+    -- Blur suave no mundo atrás da Library; a janela da interface permanece nítida.
+    local HubBackgroundBlur = Instance.new("BlurEffect")
+    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
+    HubBackgroundBlur.Size = 8
+    HubBackgroundBlur.Parent = Lighting
+
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1151,19 +1189,21 @@ function LZNLib:CreateWindow(options)
                 break
             end
         end
-        ModalActive = anyVisible
-        BlurOverlay.Visible = anyVisible
-        -- O BlurEffect afeta o mundo 3D; a interface da Library continua nítida.
-        -- Modais recebem blur mais forte que a janela normal.
-        local targetBlur = anyVisible and 24 or (MainFrame.Visible and 11 or 0)
-        if math.abs(PopupBlur.Size - targetBlur) > 0.5 then
-            TweenService:Create(PopupBlur, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = targetBlur
+        if anyVisible and not ModalActive then
+            ModalActive = true
+            BlurOverlay.Visible = true
+            PopupBlur.Size = 0
+            TweenService:Create(PopupBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = 24
             }):Play()
+        elseif not anyVisible and ModalActive then
+            ModalActive = false
+            TweenService:Create(PopupBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = 0
+            }):Play()
+            BlurOverlay.Visible = false
         end
     end
-    MainFrame:GetPropertyChangedSignal("Visible"):Connect(RefreshPopupOverlay)
-    RefreshPopupOverlay()
 
     local ToggleHubBtn = Instance.new("TextButton")
     ToggleHubBtn.Size = UDim2.new(0, 46, 0, 46)
@@ -1201,27 +1241,7 @@ function LZNLib:CreateWindow(options)
     FloatingFollowImage.Active = false
     FloatingFollowImage.Parent = ToggleHubBtn
 
-    VisualFX.FloatingButtonGlow = Instance.new("ImageLabel")
-    VisualFX.FloatingButtonGlow.Name = "FloatingButtonSoftGlow"
-    VisualFX.FloatingButtonGlow.AnchorPoint = Vector2.new(0.5, 0.5)
-    VisualFX.FloatingButtonGlow.BackgroundTransparency = 1
-    VisualFX.FloatingButtonGlow.Image = VisualFX.GlowTexture
-    VisualFX.FloatingButtonGlow.ImageColor3 = accentColor
-    VisualFX.FloatingButtonGlow.ImageTransparency = 0.3
-    VisualFX.FloatingButtonGlow.ScaleType = Enum.ScaleType.Stretch
-    VisualFX.FloatingButtonGlow.ZIndex = ToggleHubBtn.ZIndex - 1
-    VisualFX.FloatingButtonGlow.Parent = ScreenGui
-    function VisualFX.UpdateFloatingButtonGlow()
-        local absPos = ToggleHubBtn.AbsolutePosition
-        local absSize = ToggleHubBtn.AbsoluteSize
-        VisualFX.FloatingButtonGlow.Position = UDim2.fromOffset(absPos.X + absSize.X / 2, absPos.Y + absSize.Y / 2)
-        VisualFX.FloatingButtonGlow.Size = UDim2.fromOffset(absSize.X + 42, absSize.Y + 42)
-        VisualFX.FloatingButtonGlow.Visible = ToggleHubBtn.Visible
-    end
-    ToggleHubBtn:GetPropertyChangedSignal("AbsolutePosition"):Connect(VisualFX.UpdateFloatingButtonGlow)
-    ToggleHubBtn:GetPropertyChangedSignal("AbsoluteSize"):Connect(VisualFX.UpdateFloatingButtonGlow)
-    ToggleHubBtn:GetPropertyChangedSignal("Visible"):Connect(VisualFX.UpdateFloatingButtonGlow)
-    VisualFX.UpdateFloatingButtonGlow()
+    AddGlow(ToggleHubBtn, accentColor, 2, 0.1)
     AddGradient(ToggleHubBtn, Color3.fromRGB(18, 25, 40), Color3.fromRGB(8, 10, 15), 135)
     MakeDraggable(ToggleHubBtn)
     AddClickEffect(ToggleHubBtn)
@@ -1237,7 +1257,9 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
-            RefreshPopupOverlay()
+            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = 8
+            }):Play()
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1248,6 +1270,9 @@ function LZNLib:CreateWindow(options)
             end)
         else
             CloseAllColorPickers()
+            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = 0
+            }):Play()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
             })
@@ -1255,7 +1280,6 @@ function LZNLib:CreateWindow(options)
             tween.Completed:Connect(function()
                 if not HubOpen then
                     MainFrame.Visible = false
-                    RefreshPopupOverlay()
                 end
                 IsAnimatingHub = false
             end)
@@ -1277,7 +1301,11 @@ function LZNLib:CreateWindow(options)
         customInventoryEnabled = target
         InvGui.Enabled = target
         pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not target)
+            if target then
+                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+            else
+                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
+            end
         end)
         if customInvToggleObj and customInvToggleObj.Get() ~= target then
             customInvToggleObj.Set(target, false)
@@ -1289,7 +1317,7 @@ function LZNLib:CreateWindow(options)
         _G.LZNShadersSetEnabled = nil
         _G.LZNShadersCleanup = nil
         pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
         end)
         if BackgroundMusic then
             pcall(function()
@@ -1317,6 +1345,9 @@ function LZNLib:CreateWindow(options)
                 extraPlayer:Stop()
                 extraPlayer:Destroy()
             end)
+        end
+        if HubBackgroundBlur then
+            pcall(function() HubBackgroundBlur:Destroy() end)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
@@ -2956,60 +2987,7 @@ function LZNLib:CreateWindow(options)
         end
         AddClickEffect(button)
         button.MouseButton1Click:Connect(function() PlaySFX(SFX.Tab, 1); SelectPublicTab(name, false) end)
-        local isExcludedFavoriteTab = string.lower(name) == "player" or string.lower(name) == "game" or string.find(string.lower(name), "owner", 1, true) ~= nil
-        local favoriteButton, favoriteStroke
-        if not isExcludedFavoriteTab then
-            tabLabel.Size = UDim2.new(1, -52, 1, 0)
-            favoriteButton = Instance.new("TextButton")
-            favoriteButton.Name = "FavoriteButton"
-            favoriteButton.Size = UDim2.new(0, 19, 0, 19)
-            favoriteButton.AnchorPoint = Vector2.new(1, 0.5)
-            favoriteButton.Position = UDim2.new(1, -4, 0.5, 0)
-            favoriteButton.BackgroundColor3 = Color3.fromRGB(255, 196, 0)
-            favoriteButton.BackgroundTransparency = 1
-            favoriteButton.BorderSizePixel = 0
-            favoriteButton.AutoButtonColor = false
-            favoriteButton.Text = "☆"
-            favoriteButton.TextColor3 = Color3.fromRGB(190, 210, 230)
-            favoriteButton.TextSize = 16
-            favoriteButton.Font = Enum.Font.GothamBold
-            favoriteButton.ZIndex = button.ZIndex + 3
-            favoriteButton.Parent = button
-            favoriteStroke = Instance.new("UIStroke")
-            favoriteStroke.Color = Color3.fromRGB(255, 196, 0)
-            favoriteStroke.Thickness = 1.2
-            favoriteStroke.Transparency = 1
-            favoriteStroke.Parent = button
-        end
-        local tab = {Name = name, Icon = icon, Page = page, Layout = layout, Button = button, Label = tabLabel, IconObject = tabIcon, FavoriteButton = favoriteButton, FavoriteStroke = favoriteStroke, IsFavorite = false, Sections = {}}
-        if favoriteButton then
-            favoriteButton.MouseButton1Click:Connect(function()
-                tab.IsFavorite = not tab.IsFavorite
-                favoriteButton.Text = tab.IsFavorite and "★" or "☆"
-                favoriteButton.TextColor3 = tab.IsFavorite and Color3.fromRGB(255, 205, 55) or Color3.fromRGB(190, 210, 230)
-                if tab.IsFavorite then
-                    button.BackgroundColor3 = Color3.fromRGB(82, 61, 12)
-                    button.BackgroundTransparency = 0.22
-                    favoriteStroke.Transparency = 0.2
-                    local flash = Instance.new("Frame")
-                    flash.Name = "FavoriteFlash"
-                    flash.Size = UDim2.new(1, 0, 1, 0)
-                    flash.BackgroundColor3 = Color3.fromRGB(255, 205, 55)
-                    flash.BackgroundTransparency = 0.48
-                    flash.BorderSizePixel = 0
-                    flash.ZIndex = button.ZIndex + 2
-                    flash.Parent = button
-                    Instance.new("UICorner", flash).CornerRadius = UDim.new(0, 8)
-                    local fade = TweenService:Create(flash, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 1})
-                    fade:Play()
-                    fade.Completed:Connect(function() if flash.Parent then flash:Destroy() end end)
-                else
-                    button.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
-                    button.BackgroundTransparency = 0.55
-                    favoriteStroke.Transparency = 1
-                end
-            end)
-        end
+        local tab = {Name = name, Icon = icon, Page = page, Layout = layout, Button = button, Label = tabLabel, IconObject = tabIcon, Sections = {}}
         TabRegistry[name] = tab
         table.insert(TabOrder, name)
 
@@ -3061,25 +3039,6 @@ function LZNLib:CreateWindow(options)
         if #TabOrder == 1 then SelectPublicTab(tab, true) end
         return tab
     end
-
-    task.spawn(function()
-        while ScreenGui.Parent do
-            for _, favoriteTab in pairs(TabRegistry) do
-                if favoriteTab.IsFavorite and favoriteTab.FavoriteStroke and favoriteTab.FavoriteStroke.Parent then
-                    local stroke = favoriteTab.FavoriteStroke
-                    local pulseIn = TweenService:Create(stroke, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {Transparency = 0.04, Thickness = 2.4})
-                    pulseIn:Play()
-                    pulseIn.Completed:Wait()
-                    if stroke.Parent and favoriteTab.IsFavorite then
-                        local pulseOut = TweenService:Create(stroke, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Transparency = 0.28, Thickness = 1.2})
-                        pulseOut:Play()
-                        pulseOut.Completed:Wait()
-                    end
-                end
-            end
-            task.wait(1.35)
-        end
-    end)
 
     function Window:RemoveTab(name)
         name = type(name) == "table" and name.Name or tostring(name)
@@ -6361,53 +6320,8 @@ end
     end
 
 
-    -- Aba do criador. A criacao dos elementos e imediata; downloads ficam em
-    -- tarefas separadas para nunca bloquear a inicializacao da Library.
-    local ownerTab
-    local ownerTabOk, ownerTabErr = pcall(function()
-        ownerTab = Window:CreateTab("Owner of library (1)", "user")
-        ownerTab:AddParagraph(
-            "Obrigado por usar a Library! • PT-BR 🇧🇷",
-            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
-        )
-        ownerTab:AddParagraph(
-            "Thank you for using the Library! • EN 🇺🇸",
-            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
-        )
-        ownerTab:AddDivider()
-        ownerTab:AddParagraph(
-            "Creator / Criador",
-            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
-        )
-    end)
-    if not ownerTabOk then
-        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
-    elseif ownerTab then
-        task.spawn(function()
-            local imageAssets = {
-                {"https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_intro_thanks.jpg", 190},
-                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170},
-                {"https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", 170}
-            }
-            for _, item in ipairs(imageAssets) do
-                if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
-                local ok, asset = pcall(LoadBackgroundAsset, item[1], item[2])
-                if ok and type(asset) == "string" and asset ~= "" then
-                    pcall(function()
-                        ownerTab:AddImage({
-                            Image = asset,
-                            Size = UDim2.new(1, 0, 0, item[3]),
-                            ScaleType = Enum.ScaleType.Fit,
-                            Radius = 10
-                        })
-                    end)
-                elseif not ok then
-                    warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset))
-                end
-                task.wait(0.15)
-            end
-        end)
-    end
+    -- Aba do criador em funcao separada para reduzir os registradores locais.
+    CreateOwnerPresentation(Window, LoadBackgroundAsset)
 
     UpdateHubHeight()
     return Window
