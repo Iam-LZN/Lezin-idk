@@ -356,6 +356,11 @@ function LZNLib:CreateWindow(options)
         oldBlur:Destroy()
     end
 
+    local oldWindowBlur = Lighting:FindFirstChild(hubName .. "_WindowBlur")
+    if oldWindowBlur then
+        oldWindowBlur:Destroy()
+    end
+
     local Window = {}
 
     local function CreateSFX(suffix, soundId, vol, pitch)
@@ -479,25 +484,6 @@ function LZNLib:CreateWindow(options)
     MainFrame.ClipsDescendants = false
     MainFrame.ZIndex = 20
     MainFrame.Parent = ScreenGui
-
-    -- Blur suave do mundo atrás da janela principal (a interface permanece nítida).
-    local HubBackgroundBlur = Instance.new("BlurEffect")
-    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
-    HubBackgroundBlur.Size = 0
-    HubBackgroundBlur.Enabled = true
-    HubBackgroundBlur.Parent = Lighting
-
-    local function UpdateHubBackgroundBlur()
-        local targetSize = MainFrame.Visible and 12 or 0
-        TweenService:Create(
-            HubBackgroundBlur,
-            TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            {Size = targetSize}
-        ):Play()
-    end
-
-    MainFrame:GetPropertyChangedSignal("Visible"):Connect(UpdateHubBackgroundBlur)
-    UpdateHubBackgroundBlur()
 
     local HubBackground = Instance.new("ImageLabel")
     HubBackground.Name = "HubBackground"
@@ -1125,6 +1111,31 @@ function LZNLib:CreateWindow(options)
     PopupBlur.Size = 0
     PopupBlur.Parent = Lighting
 
+    -- Desfoque suave do cenário externo enquanto a janela principal estiver aberta.
+    local WindowBlur = Instance.new("BlurEffect")
+    WindowBlur.Name = hubName .. "_WindowBlur"
+    WindowBlur.Size = 0
+    WindowBlur.Parent = Lighting
+
+    local WindowBlurTween
+    local function UpdateWindowBlur()
+        if WindowBlurTween then
+            WindowBlurTween:Cancel()
+            WindowBlurTween = nil
+        end
+
+        local targetSize = MainFrame.Visible and 10 or 0
+        WindowBlurTween = TweenService:Create(
+            WindowBlur,
+            TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {Size = targetSize}
+        )
+        WindowBlurTween:Play()
+    end
+
+    MainFrame:GetPropertyChangedSignal("Visible"):Connect(UpdateWindowBlur)
+    UpdateWindowBlur()
+
     local BlurOverlay = Instance.new("Frame")
     BlurOverlay.Name = "PopupBlurOverlay"
     BlurOverlay.Size = UDim2.new(1, 0, 1, 0)
@@ -1296,8 +1307,11 @@ function LZNLib:CreateWindow(options)
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
         end
-        if HubBackgroundBlur then
-            pcall(function() HubBackgroundBlur:Destroy() end)
+        if WindowBlurTween then
+            pcall(function() WindowBlurTween:Cancel() end)
+        end
+        if WindowBlur then
+            pcall(function() WindowBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
