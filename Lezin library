@@ -330,7 +330,7 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
     elseif ownerTab then
         task.spawn(function()
             local imageAssets = {
-                {"https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", 170}
+                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170}
             }
             for _, item in ipairs(imageAssets) do
                 if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
@@ -362,7 +362,15 @@ function LZNLib:CreateWindow(options)
     local musicId = options.MusicId or "rbxassetid://132631534724831"
     local musicVolume = options.MusicVolume or 0.12
     local accentColor = Color3.fromRGB(255, 196, 0)
-    local customInventoryEnabled = options.CustomInventory == false
+    local customInventoryEnabled = options.CustomInventory == true
+
+    -- Preserve o estado original do inventario do jogo; nao force o Backpack do Roblox.
+    if options._LZNOriginalBackpackEnabled == nil then
+        options._LZNOriginalBackpackEnabled = true
+        pcall(function()
+            options._LZNOriginalBackpackEnabled = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+        end)
+    end
 
     local toggleOnSoundId = options.ToggleOnSound or "rbxassetid://131390520971848"
     local toggleOffSoundId = options.ToggleOffSound or "rbxassetid://17208361335"
@@ -370,9 +378,11 @@ function LZNLib:CreateWindow(options)
     local clickSoundId = options.ClickSound or "rbxassetid://82845990304289"
     local sfxEnabled = options.SoundEffects ~= false
 
-    pcall(function()
-        StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not customInventoryEnabled)
-    end)
+    if customInventoryEnabled then
+        pcall(function()
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+        end)
+    end
 
     if CoreGui:FindFirstChild(hubName) then
         CoreGui[hubName]:Destroy()
@@ -1147,34 +1157,6 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-    -- Desfoque externo do hub. Toda a configuracao fica protegida para que
-    -- uma falha de Lighting/BlurEffect nao interrompa a inicializacao da Library.
-    local HubBackgroundBlur = nil
-    pcall(function()
-        local oldBlur = Lighting:FindFirstChild(hubName .. "_HubBackgroundBlur")
-        if oldBlur then oldBlur:Destroy() end
-        HubBackgroundBlur = Instance.new("BlurEffect")
-        HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
-        HubBackgroundBlur.Size = 10
-        HubBackgroundBlur.Parent = Lighting
-    end)
-
-    local function SetHubBackgroundBlur(targetSize, duration)
-        if not HubBackgroundBlur or not HubBackgroundBlur.Parent then return end
-        pcall(function()
-            local goal = math.clamp(tonumber(targetSize) or 0, 0, 56)
-            local time = math.max(0, tonumber(duration) or 0)
-            if time == 0 then
-                HubBackgroundBlur.Size = goal
-            else
-                TweenService:Create(HubBackgroundBlur,
-                    TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-                    {Size = goal}
-                ):Play()
-            end
-        end)
-    end
-
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1269,7 +1251,6 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
-            SetHubBackgroundBlur(10, 0.25)
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1280,7 +1261,6 @@ function LZNLib:CreateWindow(options)
             end)
         else
             CloseAllColorPickers()
-            SetHubBackgroundBlur(0, 0.25)
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
             })
@@ -1309,7 +1289,11 @@ function LZNLib:CreateWindow(options)
         customInventoryEnabled = target
         InvGui.Enabled = target
         pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not target)
+            if target then
+                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+            else
+                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
+            end
         end)
         if customInvToggleObj and customInvToggleObj.Get() ~= target then
             customInvToggleObj.Set(target, false)
@@ -1321,7 +1305,7 @@ function LZNLib:CreateWindow(options)
         _G.LZNShadersSetEnabled = nil
         _G.LZNShadersCleanup = nil
         pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
         end)
         if BackgroundMusic then
             pcall(function()
@@ -1352,10 +1336,6 @@ function LZNLib:CreateWindow(options)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
-        end
-        if HubBackgroundBlur then
-            pcall(function() HubBackgroundBlur:Destroy() end)
-            HubBackgroundBlur = nil
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
@@ -3390,14 +3370,8 @@ function LZNLib:CreateWindow(options)
     ThemeManager:Register("Crimson", {Accent = Color3.fromRGB(255, 65, 90), Background = Color3.fromRGB(20, 8, 13)})
     Window.ThemeManager = ThemeManager
     Window.UIManager = {
-        SetVisible = function(_, value)
-            MainFrame.Visible = value == true
-            SetHubBackgroundBlur(value == true and 10 or 0, 0)
-        end,
-        Toggle = function()
-            MainFrame.Visible = not MainFrame.Visible
-            SetHubBackgroundBlur(MainFrame.Visible and 10 or 0, 0)
-        end,
+        SetVisible = function(_, value) MainFrame.Visible = value == true end,
+        Toggle = function() MainFrame.Visible = not MainFrame.Visible end,
         SetSize = function(_, size) if typeof(size) == "UDim2" then MainFrame.Size = size end end,
         SetPosition = function(_, position) if typeof(position) == "UDim2" then MainFrame.Position = position end end
     }
