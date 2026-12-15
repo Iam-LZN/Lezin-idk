@@ -330,7 +330,9 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
     elseif ownerTab then
         task.spawn(function()
             local imageAssets = {
-                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170}
+                {"https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_intro_thanks.jpg", 190},
+                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170},
+                {"https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", 170}
             }
             for _, item in ipairs(imageAssets) do
                 if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
@@ -362,15 +364,7 @@ function LZNLib:CreateWindow(options)
     local musicId = options.MusicId or "rbxassetid://132631534724831"
     local musicVolume = options.MusicVolume or 0.12
     local accentColor = Color3.fromRGB(255, 196, 0)
-    local customInventoryEnabled = options.CustomInventory == true
-
-    -- Preserve o estado original do inventario do jogo; nao force o Backpack do Roblox.
-    if options._LZNOriginalBackpackEnabled == nil then
-        options._LZNOriginalBackpackEnabled = true
-        pcall(function()
-            options._LZNOriginalBackpackEnabled = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
-        end)
-    end
+    local customInventoryEnabled = options.CustomInventory == false
 
     local toggleOnSoundId = options.ToggleOnSound or "rbxassetid://131390520971848"
     local toggleOffSoundId = options.ToggleOffSound or "rbxassetid://17208361335"
@@ -378,11 +372,9 @@ function LZNLib:CreateWindow(options)
     local clickSoundId = options.ClickSound or "rbxassetid://82845990304289"
     local sfxEnabled = options.SoundEffects ~= false
 
-    if customInventoryEnabled then
-        pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-        end)
-    end
+    pcall(function()
+        StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not customInventoryEnabled)
+    end)
 
     if CoreGui:FindFirstChild(hubName) then
         CoreGui[hubName]:Destroy()
@@ -1289,11 +1281,7 @@ function LZNLib:CreateWindow(options)
         customInventoryEnabled = target
         InvGui.Enabled = target
         pcall(function()
-            if target then
-                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-            else
-                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
-            end
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not target)
         end)
         if customInvToggleObj and customInvToggleObj.Get() ~= target then
             customInvToggleObj.Set(target, false)
@@ -1305,7 +1293,7 @@ function LZNLib:CreateWindow(options)
         _G.LZNShadersSetEnabled = nil
         _G.LZNShadersCleanup = nil
         pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
         end)
         if BackgroundMusic then
             pcall(function()
