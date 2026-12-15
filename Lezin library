@@ -307,52 +307,6 @@ local function ResolveRealGameName(productInfo)
     return "Mapa #" .. tostring(game.PlaceId)
 end
 
-local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
-    local ownerTab
-    local ownerTabOk, ownerTabErr = pcall(function()
-        ownerTab = Window:CreateTab("Owner of library (1)", "user")
-        ownerTab:AddParagraph(
-            "Obrigado por usar a Library! • PT-BR 🇧🇷",
-            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
-        )
-        ownerTab:AddParagraph(
-            "Thank you for using the Library! • EN 🇺🇸",
-            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
-        )
-        ownerTab:AddDivider()
-        ownerTab:AddParagraph(
-            "Creator / Criador",
-            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
-        )
-    end)
-    if not ownerTabOk then
-        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
-    elseif ownerTab then
-        task.spawn(function()
-            local imageAssets = {
-                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170}
-            }
-            for _, item in ipairs(imageAssets) do
-                if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
-                local ok, asset = pcall(LoadBackgroundAsset, item[1], item[2])
-                if ok and type(asset) == "string" and asset ~= "" then
-                    pcall(function()
-                        ownerTab:AddImage({
-                            Image = asset,
-                            Size = UDim2.new(1, 0, 0, item[3]),
-                            ScaleType = Enum.ScaleType.Fit,
-                            Radius = 10
-                        })
-                    end)
-                elseif not ok then
-                    warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset))
-                end
-                task.wait(0.15)
-            end
-        end)
-    end
-end
-
 function LZNLib:CreateWindow(options)
     options = options or {}
     local hubName = options.Name or "LZNUltraHub"
@@ -364,25 +318,15 @@ function LZNLib:CreateWindow(options)
     local accentColor = Color3.fromRGB(255, 196, 0)
     local customInventoryEnabled = options.CustomInventory == true
 
-    -- Preserve o estado original do inventario do jogo; nao force o Backpack do Roblox.
-    if options._LZNOriginalBackpackEnabled == nil then
-        options._LZNOriginalBackpackEnabled = true
-        pcall(function()
-            options._LZNOriginalBackpackEnabled = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
-        end)
-    end
-
     local toggleOnSoundId = options.ToggleOnSound or "rbxassetid://131390520971848"
     local toggleOffSoundId = options.ToggleOffSound or "rbxassetid://17208361335"
     local dropdownSoundId = options.DropdownSound or "rbxassetid://2389339814"
     local clickSoundId = options.ClickSound or "rbxassetid://82845990304289"
     local sfxEnabled = options.SoundEffects ~= false
 
-    if customInventoryEnabled then
-        pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-        end)
-    end
+    pcall(function()
+        StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not customInventoryEnabled)
+    end)
 
     if CoreGui:FindFirstChild(hubName) then
         CoreGui[hubName]:Destroy()
@@ -535,6 +479,25 @@ function LZNLib:CreateWindow(options)
     MainFrame.ClipsDescendants = false
     MainFrame.ZIndex = 20
     MainFrame.Parent = ScreenGui
+
+    -- Blur suave do mundo atrás da janela principal (a interface permanece nítida).
+    local HubBackgroundBlur = Instance.new("BlurEffect")
+    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
+    HubBackgroundBlur.Size = 0
+    HubBackgroundBlur.Enabled = true
+    HubBackgroundBlur.Parent = Lighting
+
+    local function UpdateHubBackgroundBlur()
+        local targetSize = MainFrame.Visible and 12 or 0
+        TweenService:Create(
+            HubBackgroundBlur,
+            TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {Size = targetSize}
+        ):Play()
+    end
+
+    MainFrame:GetPropertyChangedSignal("Visible"):Connect(UpdateHubBackgroundBlur)
+    UpdateHubBackgroundBlur()
 
     local HubBackground = Instance.new("ImageLabel")
     HubBackground.Name = "HubBackground"
@@ -1157,12 +1120,6 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-    -- Blur suave no mundo atrás da Library; a janela da interface permanece nítida.
-    local HubBackgroundBlur = Instance.new("BlurEffect")
-    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
-    HubBackgroundBlur.Size = 8
-    HubBackgroundBlur.Parent = Lighting
-
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1257,9 +1214,6 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
-            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = 8
-            }):Play()
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1270,9 +1224,6 @@ function LZNLib:CreateWindow(options)
             end)
         else
             CloseAllColorPickers()
-            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = 0
-            }):Play()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
             })
@@ -1301,11 +1252,7 @@ function LZNLib:CreateWindow(options)
         customInventoryEnabled = target
         InvGui.Enabled = target
         pcall(function()
-            if target then
-                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-            else
-                StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
-            end
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, not target)
         end)
         if customInvToggleObj and customInvToggleObj.Get() ~= target then
             customInvToggleObj.Set(target, false)
@@ -1317,7 +1264,7 @@ function LZNLib:CreateWindow(options)
         _G.LZNShadersSetEnabled = nil
         _G.LZNShadersCleanup = nil
         pcall(function()
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, options._LZNOriginalBackpackEnabled)
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
         end)
         if BackgroundMusic then
             pcall(function()
@@ -1346,11 +1293,11 @@ function LZNLib:CreateWindow(options)
                 extraPlayer:Destroy()
             end)
         end
-        if HubBackgroundBlur then
-            pcall(function() HubBackgroundBlur:Destroy() end)
-        end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
+        end
+        if HubBackgroundBlur then
+            pcall(function() HubBackgroundBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
@@ -6320,8 +6267,53 @@ end
     end
 
 
-    -- Aba do criador em funcao separada para reduzir os registradores locais.
-    CreateOwnerPresentation(Window, LoadBackgroundAsset)
+    -- Aba do criador. A criacao dos elementos e imediata; downloads ficam em
+    -- tarefas separadas para nunca bloquear a inicializacao da Library.
+    local ownerTab
+    local ownerTabOk, ownerTabErr = pcall(function()
+        ownerTab = Window:CreateTab("Owner of library (1)", "user")
+        ownerTab:AddParagraph(
+            "Obrigado por usar a Library! • PT-BR 🇧🇷",
+            "obrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️"
+        )
+        ownerTab:AddParagraph(
+            "Thank you for using the Library! • EN 🇺🇸",
+            "Thank(s) you for using my library, life🤭 I mean, angel😅❤️"
+        )
+        ownerTab:AddDivider()
+        ownerTab:AddParagraph(
+            "Creator / Criador",
+            "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
+        )
+    end)
+    if not ownerTabOk then
+        warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
+    elseif ownerTab then
+        task.spawn(function()
+            local imageAssets = {
+                {"https://i.ibb.co/8nsVqWrh/1795746809383.jpg", "LZN_intro_thanks.jpg", 190},
+                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170},
+                {"https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", 170}
+            }
+            for _, item in ipairs(imageAssets) do
+                if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
+                local ok, asset = pcall(LoadBackgroundAsset, item[1], item[2])
+                if ok and type(asset) == "string" and asset ~= "" then
+                    pcall(function()
+                        ownerTab:AddImage({
+                            Image = asset,
+                            Size = UDim2.new(1, 0, 0, item[3]),
+                            ScaleType = Enum.ScaleType.Fit,
+                            Radius = 10
+                        })
+                    end)
+                elseif not ok then
+                    warn("[LZN Library] Falha ao carregar imagem da aba Owner: " .. tostring(asset))
+                end
+                task.wait(0.15)
+            end
+        end)
+    end
 
     UpdateHubHeight()
     return Window
