@@ -1157,6 +1157,30 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
+    -- Desfoque do cenário atrás do Hub (a interface permanece nítida).
+    local HubBlur = Instance.new("BlurEffect")
+    HubBlur.Name = hubName .. "_HubBlur"
+    HubBlur.Size = 0
+    HubBlur.Parent = Lighting
+
+    local hubBlurTween
+    local function UpdateHubBlur()
+        if hubBlurTween then
+            pcall(function() hubBlurTween:Cancel() end)
+        end
+
+        local targetSize = MainFrame.Visible and 18 or 0
+        hubBlurTween = TweenService:Create(
+            HubBlur,
+            TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {Size = targetSize}
+        )
+        hubBlurTween:Play()
+    end
+
+    MainFrame:GetPropertyChangedSignal("Visible"):Connect(UpdateHubBlur)
+    UpdateHubBlur()
+
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1333,6 +1357,12 @@ function LZNLib:CreateWindow(options)
                 extraPlayer:Stop()
                 extraPlayer:Destroy()
             end)
+        end
+        if hubBlurTween then
+            pcall(function() hubBlurTween:Cancel() end)
+        end
+        if HubBlur then
+            pcall(function() HubBlur:Destroy() end)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
