@@ -329,7 +329,6 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
         warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
     elseif ownerTab then
         task.spawn(function()
-            -- Somente a terceira imagem (Manhattan) permanece na aba Owner.
             local imageAssets = {
                 {"https://i.ibb.co/gLZkkcZR/manhattan.png", "LZN_intro_manhattan.png", 170}
             }
@@ -401,10 +400,6 @@ function LZNLib:CreateWindow(options)
     local oldBlur = Lighting:FindFirstChild(hubName .. "_PopupBlur")
     if oldBlur then
         oldBlur:Destroy()
-    end
-    local oldHubBlur = Lighting:FindFirstChild(hubName .. "_OutsideBlur")
-    if oldHubBlur then
-        oldHubBlur:Destroy()
     end
 
     local Window = {}
@@ -1152,11 +1147,10 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-    -- Desfoque do mundo ao redor do hub; a interface continua nítida.
-    local OutsideHubBlur = Instance.new("BlurEffect")
-    OutsideHubBlur.Name = hubName .. "_OutsideBlur"
-    OutsideHubBlur.Size = 12
-    OutsideHubBlur.Parent = Lighting
+    local HubBackgroundBlur = Instance.new("BlurEffect")
+    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
+    HubBackgroundBlur.Size = 10
+    HubBackgroundBlur.Parent = Lighting
 
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
@@ -1249,12 +1243,12 @@ function LZNLib:CreateWindow(options)
         IsAnimatingHub = true
         HubOpen = not HubOpen
         PlaySFX(HubOpen and SFX.Open or SFX.Close, 1)
-        TweenService:Create(OutsideHubBlur, TweenInfo.new(HubOpen and 0.28 or 0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Size = HubOpen and 12 or 0
-        }):Play()
 
         if HubOpen then
             MainFrame.Visible = true
+            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = 10
+            }):Play()
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1265,6 +1259,9 @@ function LZNLib:CreateWindow(options)
             end)
         else
             CloseAllColorPickers()
+            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = 0
+            }):Play()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
             })
@@ -1337,8 +1334,8 @@ function LZNLib:CreateWindow(options)
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
         end
-        if OutsideHubBlur then
-            pcall(function() OutsideHubBlur:Destroy() end)
+        if HubBackgroundBlur then
+            pcall(function() HubBackgroundBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
@@ -3375,11 +3372,11 @@ function LZNLib:CreateWindow(options)
     Window.UIManager = {
         SetVisible = function(_, value)
             MainFrame.Visible = value == true
-            TweenService:Create(OutsideHubBlur, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = value == true and 12 or 0}):Play()
+            HubBackgroundBlur.Size = value == true and 10 or 0
         end,
         Toggle = function()
             MainFrame.Visible = not MainFrame.Visible
-            TweenService:Create(OutsideHubBlur, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = MainFrame.Visible and 12 or 0}):Play()
+            HubBackgroundBlur.Size = MainFrame.Visible and 10 or 0
         end,
         SetSize = function(_, size) if typeof(size) == "UDim2" then MainFrame.Size = size end end,
         SetPosition = function(_, position) if typeof(position) == "UDim2" then MainFrame.Position = position end end
