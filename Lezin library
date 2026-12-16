@@ -82,63 +82,32 @@ local function AddGlow(parent, color, size, transparency)
     return glow
 end
 
-local function AddSoftGlow(screenGui, target, color, basePadding)
-    color = color or Color3.fromRGB(255, 205, 55)
-    basePadding = basePadding or 18
-    local layers = {}
-    local configs = {
-        {Padding = basePadding * 1.55, Transparency = 0.94},
-        {Padding = basePadding * 1.15, Transparency = 0.89},
-        {Padding = basePadding * 0.72, Transparency = 0.91}
-    }
-    for index, cfg in ipairs(configs) do
-        local layer = Instance.new("Frame")
-        layer.Name = "DiffuseYellowGlow_" .. tostring(index)
-        layer.BackgroundColor3 = color
-        layer.BackgroundTransparency = cfg.Transparency
-        layer.BorderSizePixel = 0
-        layer.ZIndex = math.max(1, target.ZIndex - 1)
-        layer.Active = false
-        layer.Parent = screenGui
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 22 + cfg.Padding * 0.35)
-        corner.Parent = layer
-        table.insert(layers, {Object = layer, Padding = cfg.Padding})
+local function AddSoftGlow(parent, color, layers, extra)
+    color = color or Color3.fromRGB(255, 196, 0)
+    layers = layers or 4
+    extra = extra or 18
+    local holder = Instance.new("Frame")
+    holder.Name = "SoftGlow"
+    holder.BackgroundTransparency = 1
+    holder.BorderSizePixel = 0
+    holder.Size = UDim2.new(1, extra * 2, 1, extra * 2)
+    holder.Position = UDim2.new(0, -extra, 0, -extra)
+    holder.ZIndex = math.max(parent.ZIndex - 1, 1)
+    holder.Parent = parent
+    for i = layers, 1, -1 do
+        local halo = Instance.new("Frame")
+        local pad = math.floor(extra * (i / layers))
+        halo.Name = "GlowLayer" .. tostring(i)
+        halo.Size = UDim2.new(1, pad * 2, 1, pad * 2)
+        halo.Position = UDim2.new(0, -pad, 0, -pad)
+        halo.BackgroundColor3 = color
+        halo.BackgroundTransparency = 0.91 + (1 - i / layers) * 0.025
+        halo.BorderSizePixel = 0
+        halo.ZIndex = holder.ZIndex
+        halo.Parent = holder
+        Instance.new("UICorner", halo).CornerRadius = UDim.new(0, 22 + pad)
     end
-
-    local function update()
-        if not target.Parent then
-            for _, item in ipairs(layers) do item.Object:Destroy() end
-            return
-        end
-        for _, item in ipairs(layers) do
-            local layer = item.Object
-            layer.Position = target.Position
-            layer.AnchorPoint = target.AnchorPoint
-            layer.Size = UDim2.new(
-                target.Size.X.Scale, target.Size.X.Offset + item.Padding * 2,
-                target.Size.Y.Scale, target.Size.Y.Offset + item.Padding * 2
-            )
-            layer.Position = UDim2.new(
-                target.Position.X.Scale, target.Position.X.Offset - item.Padding,
-                target.Position.Y.Scale, target.Position.Y.Offset - item.Padding
-            )
-            layer.Rotation = target.Rotation
-        end
-    end
-    update()
-    target:GetPropertyChangedSignal("Position"):Connect(update)
-    target:GetPropertyChangedSignal("Size"):Connect(update)
-    target:GetPropertyChangedSignal("AnchorPoint"):Connect(update)
-    target:GetPropertyChangedSignal("Rotation"):Connect(update)
-    target.AncestryChanged:Connect(function(_, parent)
-        if not parent then
-            for _, item in ipairs(layers) do
-                if item.Object.Parent then item.Object:Destroy() end
-            end
-        end
-    end)
-    return layers
+    return holder
 end
 
 local function AddGradient(parent, c1, c2, rotation)
@@ -470,6 +439,8 @@ function LZNLib:CreateWindow(options)
     if oldBlur then
         oldBlur:Destroy()
     end
+    local oldLibraryBlur = Lighting:FindFirstChild(hubName .. "_LibraryBlur")
+    if oldLibraryBlur then oldLibraryBlur:Destroy() end
 
     local Window = {}
 
@@ -594,6 +565,8 @@ function LZNLib:CreateWindow(options)
     MainFrame.ClipsDescendants = false
     MainFrame.ZIndex = 20
     MainFrame.Parent = ScreenGui
+    local MainSoftGlow = AddSoftGlow(MainFrame, Color3.fromRGB(255, 196, 0), 5, 22)
+    MainSoftGlow.ZIndex = MainFrame.ZIndex - 1
 
     local HubBackground = Instance.new("ImageLabel")
     HubBackground.Name = "HubBackground"
@@ -633,7 +606,6 @@ function LZNLib:CreateWindow(options)
 
     MakeDraggable(MainFrame)
     Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 18)
-    AddSoftGlow(ScreenGui, MainFrame, Color3.fromRGB(255, 205, 55), 17)
     AddGlow(MainFrame, accentColor, 2, 0.1)
     AddGradient(MainFrame, Color3.fromRGB(14, 18, 28), Color3.fromRGB(6, 7, 11), 135)
 
@@ -1217,15 +1189,15 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-    local LibraryBlur = Instance.new("BlurEffect")
-    LibraryBlur.Name = hubName .. "_LibraryBackgroundBlur"
-    LibraryBlur.Size = 14
-    LibraryBlur.Parent = Lighting
-
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
     PopupBlur.Parent = Lighting
+
+    local LibraryBlur = Instance.new("BlurEffect")
+    LibraryBlur.Name = hubName .. "_LibraryBlur"
+    LibraryBlur.Size = 0
+    LibraryBlur.Parent = Lighting
 
     local BlurOverlay = Instance.new("Frame")
     BlurOverlay.Name = "PopupBlurOverlay"
@@ -1275,7 +1247,7 @@ function LZNLib:CreateWindow(options)
     local FloatingButtonCorner = Instance.new("UICorner")
     FloatingButtonCorner.CornerRadius = UDim.new(1, 0)
     FloatingButtonCorner.Parent = ToggleHubBtn
-    AddSoftGlow(ScreenGui, ToggleHubBtn, Color3.fromRGB(255, 205, 55), 12)
+    local FloatingSoftGlow = AddSoftGlow(ToggleHubBtn, Color3.fromRGB(255, 196, 0), 5, 15)
 
     local FloatingButtonImage = Instance.new("ImageLabel")
     FloatingButtonImage.Name = "FloatingButtonImage"
@@ -1308,6 +1280,7 @@ function LZNLib:CreateWindow(options)
 
     local HubOpen = true
     local IsAnimatingHub = false
+    LibraryBlur.Size = 12
 
     ToggleHubBtn.MouseButton1Click:Connect(function()
         if IsAnimatingHub then return end
@@ -1317,9 +1290,8 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
-            TweenService:Create(LibraryBlur, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = 14
-            }):Play()
+            LibraryBlur.Size = 0
+            TweenService:Create(LibraryBlur, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = 12}):Play()
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1330,9 +1302,7 @@ function LZNLib:CreateWindow(options)
             end)
         else
             CloseAllColorPickers()
-            TweenService:Create(LibraryBlur, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = 0
-            }):Play()
+            TweenService:Create(LibraryBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = 0}):Play()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
             })
@@ -3001,8 +2971,6 @@ function LZNLib:CreateWindow(options)
         return SelectPublicTab(tab)
     end
 
-    local FavoriteTabs = {}
-
     function Window:CreateTab(name, icon)
         name = tostring(name or ("Tab" .. tostring(#TabOrder + 1)))
         if TabRegistry[name] then return TabRegistry[name] end
@@ -3019,6 +2987,29 @@ function LZNLib:CreateWindow(options)
         button.LayoutOrder = #TabOrder + 1
         button.Parent = PageNav
         Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+        local excludedFavorite = name:lower():find("player", 1, true) or name:lower():find("game", 1, true) or name:lower():find("owner", 1, true)
+        local favoriteButton, favoriteGlow
+        local isFavorite = false
+        local pulseTween, pulseTween2
+        if not excludedFavorite then
+            favoriteButton = Instance.new("TextButton")
+            favoriteButton.Name = "FavoriteButton"
+            favoriteButton.Size = UDim2.new(0, 20, 0, 20)
+            favoriteButton.Position = UDim2.new(1, -22, 0, 2)
+            favoriteButton.BackgroundTransparency = 1
+            favoriteButton.Text = "☆"
+            favoriteButton.TextColor3 = Color3.fromRGB(160, 165, 175)
+            favoriteButton.TextSize = 17
+            favoriteButton.Font = Enum.Font.GothamBold
+            favoriteButton.AutoButtonColor = false
+            favoriteButton.ZIndex = button.ZIndex + 4
+            favoriteButton.Parent = button
+            favoriteGlow = Instance.new("UIStroke")
+            favoriteGlow.Color = Color3.fromRGB(255, 196, 0)
+            favoriteGlow.Thickness = 2
+            favoriteGlow.Transparency = 1
+            favoriteGlow.Parent = button
+        end
         local tabIcon = nil
         if type(icon) == "string" and icon ~= "" then
             pcall(function()
@@ -3029,7 +3020,7 @@ function LZNLib:CreateWindow(options)
         end
         local tabLabel = Instance.new("TextLabel")
         tabLabel.Name = "TabName"
-        tabLabel.Size = UDim2.new(1, -36, 1, 0)
+        tabLabel.Size = UDim2.new(1, favoriteButton and -56 or -36, 1, 0)
         tabLabel.Position = UDim2.new(0, 28, 0, 0)
         tabLabel.BackgroundTransparency = 1
         tabLabel.Text = name
@@ -3042,88 +3033,37 @@ function LZNLib:CreateWindow(options)
         tabLabel.Parent = button
         if not tabIcon then
             tabLabel.Position = UDim2.new(0, 10, 0, 0)
-            tabLabel.Size = UDim2.new(1, -18, 1, 0)
+            tabLabel.Size = UDim2.new(1, favoriteButton and -30 or -18, 1, 0)
         end
-
-        local normalizedTabName = string.lower(name)
-        local isExcludedFavoriteTab = normalizedTabName == "player"
-            or normalizedTabName == "game"
-            or string.find(normalizedTabName, "owner", 1, true) ~= nil
-        local favoriteButton = nil
-        local favoriteStroke = nil
-        local favoriteFlash = nil
-        local favoritePulse = nil
-
-        if not isExcludedFavoriteTab then
-            tabLabel.Size = UDim2.new(1, -54, 1, 0)
-            favoriteButton = Instance.new("TextButton")
-            favoriteButton.Name = "FavoriteTabButton"
-            favoriteButton.Size = UDim2.new(0, 20, 0, 20)
-            favoriteButton.Position = UDim2.new(1, -23, 0, 2)
-            favoriteButton.BackgroundColor3 = Color3.fromRGB(28, 31, 39)
-            favoriteButton.BackgroundTransparency = 0.28
-            favoriteButton.BorderSizePixel = 0
-            favoriteButton.Text = "☆"
-            favoriteButton.TextColor3 = Color3.fromRGB(190, 190, 190)
-            favoriteButton.Font = Enum.Font.GothamBold
-            favoriteButton.TextSize = 16
-            favoriteButton.AutoButtonColor = false
-            favoriteButton.ZIndex = button.ZIndex + 4
-            favoriteButton.Parent = button
-            Instance.new("UICorner", favoriteButton).CornerRadius = UDim.new(0, 6)
-
-            favoriteStroke = Instance.new("UIStroke")
-            favoriteStroke.Color = Color3.fromRGB(255, 205, 55)
-            favoriteStroke.Thickness = 1.5
-            favoriteStroke.Transparency = 1
-            favoriteStroke.Parent = favoriteButton
-
-            favoriteFlash = Instance.new("Frame")
-            favoriteFlash.Name = "FavoriteFlash"
-            favoriteFlash.Size = UDim2.new(1, 0, 1, 0)
-            favoriteFlash.BackgroundColor3 = Color3.fromRGB(255, 205, 55)
-            favoriteFlash.BackgroundTransparency = 1
-            favoriteFlash.BorderSizePixel = 0
-            favoriteFlash.ZIndex = button.ZIndex + 2
-            favoriteFlash.Parent = button
-            Instance.new("UICorner", favoriteFlash).CornerRadius = UDim.new(0, 8)
-
+        AddClickEffect(button)
+        button.MouseButton1Click:Connect(function() PlaySFX(SFX.Tab, 1); SelectPublicTab(name, false) end)
+        if favoriteButton then
             favoriteButton.MouseButton1Click:Connect(function()
-                local isFavorite = not FavoriteTabs[name]
-                FavoriteTabs[name] = isFavorite
+                isFavorite = not isFavorite
                 favoriteButton.Text = isFavorite and "★" or "☆"
-                favoriteButton.TextColor3 = isFavorite and Color3.fromRGB(255, 215, 75) or Color3.fromRGB(190, 190, 190)
-
+                favoriteButton.TextColor3 = isFavorite and Color3.fromRGB(255, 205, 55) or Color3.fromRGB(160, 165, 175)
+                if pulseTween then pcall(function() pulseTween:Cancel() end) end
+                if pulseTween2 then pcall(function() pulseTween2:Cancel() end) end
                 if isFavorite then
-                    favoriteFlash.BackgroundTransparency = 0.48
-                    TweenService:Create(favoriteFlash, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                        BackgroundTransparency = 1
-                    }):Play()
-                    if favoritePulse then favoritePulse:Cancel() end
-                    favoriteStroke.Transparency = 0.12
-                    favoriteStroke.Thickness = 2
-                    favoritePulse = TweenService:Create(favoriteStroke, TweenInfo.new(1.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-                        Transparency = 0.58,
-                        Thickness = 1.2
-                    })
-                    favoritePulse:Play()
-                    favoriteButton:SetAttribute("FavoritePulseActive", true)
+                    favoriteGlow.Transparency = 0.05
+                    favoriteGlow.Thickness = 3
+                    TweenService:Create(favoriteGlow, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transparency = 0.62, Thickness = 1.5}):Play()
+                    task.spawn(function()
+                        while isFavorite and button.Parent do
+                            pulseTween = TweenService:Create(favoriteGlow, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Transparency = 0.18, Thickness = 2.4})
+                            pulseTween:Play(); pulseTween.Completed:Wait()
+                            if not isFavorite or not button.Parent then break end
+                            pulseTween2 = TweenService:Create(favoriteGlow, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Transparency = 0.68, Thickness = 1.4})
+                            pulseTween2:Play(); pulseTween2.Completed:Wait()
+                            task.wait(1.4)
+                        end
+                    end)
                 else
-                    if favoritePulse then
-                        favoritePulse:Cancel()
-                        favoritePulse = nil
-                    end
-                    favoriteStroke.Transparency = 1
-                    favoriteStroke.Thickness = 1.5
-                    favoriteButton:SetAttribute("FavoritePulseActive", false)
-                    favoriteFlash.BackgroundTransparency = 1
+                    TweenService:Create(favoriteGlow, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transparency = 1, Thickness = 1}):Play()
                 end
             end)
         end
-
-        AddClickEffect(button)
-        button.MouseButton1Click:Connect(function() PlaySFX(SFX.Tab, 1); SelectPublicTab(name, false) end)
-        local tab = {Name = name, Icon = icon, Page = page, Layout = layout, Button = button, Label = tabLabel, IconObject = tabIcon, FavoriteButton = favoriteButton, FavoriteStroke = favoriteStroke, Sections = {}}
+        local tab = {Name = name, Icon = icon, Page = page, Layout = layout, Button = button, Label = tabLabel, IconObject = tabIcon, FavoriteButton = favoriteButton, Sections = {}}
         TabRegistry[name] = tab
         table.insert(TabOrder, name)
 
@@ -3521,8 +3461,16 @@ function LZNLib:CreateWindow(options)
     ThemeManager:Register("Crimson", {Accent = Color3.fromRGB(255, 65, 90), Background = Color3.fromRGB(20, 8, 13)})
     Window.ThemeManager = ThemeManager
     Window.UIManager = {
-        SetVisible = function(_, value) MainFrame.Visible = value == true end,
-        Toggle = function() MainFrame.Visible = not MainFrame.Visible end,
+        SetVisible = function(_, value)
+            MainFrame.Visible = value == true
+            HubOpen = MainFrame.Visible
+            TweenService:Create(LibraryBlur, TweenInfo.new(0.2), {Size = HubOpen and 12 or 0}):Play()
+        end,
+        Toggle = function()
+            MainFrame.Visible = not MainFrame.Visible
+            HubOpen = MainFrame.Visible
+            TweenService:Create(LibraryBlur, TweenInfo.new(0.2), {Size = HubOpen and 12 or 0}):Play()
+        end,
         SetSize = function(_, size) if typeof(size) == "UDim2" then MainFrame.Size = size end end,
         SetPosition = function(_, position) if typeof(position) == "UDim2" then MainFrame.Position = position end end
     }
