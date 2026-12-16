@@ -536,36 +536,6 @@ function LZNLib:CreateWindow(options)
     MainFrame.ZIndex = 20
     MainFrame.Parent = ScreenGui
 
-    local LibraryBlur = Instance.new("BlurEffect")
-    LibraryBlur.Name = hubName .. "_LibraryOutsideBlur"
-    LibraryBlur.Size = 0
-    LibraryBlur.Enabled = false
-    LibraryBlur.Parent = Lighting
-    local function SyncLibraryBlur()
-        local shouldBlur = MainFrame.Visible and MainFrame.Parent ~= nil
-        LibraryBlur.Enabled = shouldBlur
-        TweenService:Create(LibraryBlur, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Size = shouldBlur and 12 or 0
-        }):Play()
-    end
-    MainFrame:GetPropertyChangedSignal("Visible"):Connect(SyncLibraryBlur)
-    SyncLibraryBlur()
-    ScreenGui.AncestryChanged:Connect(function(_, parent)
-        if not parent and LibraryBlur then LibraryBlur:Destroy() end
-    end)
-
-    local MainDiffuseGlow = Instance.new("ImageLabel")
-    MainDiffuseGlow.Name = "MainDiffuseYellowGlow"
-    MainDiffuseGlow.BackgroundTransparency = 1
-    MainDiffuseGlow.Image = "rbxassetid://5028857084"
-    MainDiffuseGlow.ImageColor3 = Color3.fromRGB(255, 190, 35)
-    MainDiffuseGlow.ImageTransparency = 0.42
-    MainDiffuseGlow.ScaleType = Enum.ScaleType.Stretch
-    MainDiffuseGlow.Size = UDim2.new(1, 76, 1, 76)
-    MainDiffuseGlow.Position = UDim2.new(0, -38, 0, -38)
-    MainDiffuseGlow.ZIndex = 20
-    MainDiffuseGlow.Parent = MainFrame
-
     local HubBackground = Instance.new("ImageLabel")
     HubBackground.Name = "HubBackground"
     HubBackground.Size = UDim2.new(1, 0, 1, 0)
@@ -1240,18 +1210,6 @@ function LZNLib:CreateWindow(options)
     local FloatingButtonCorner = Instance.new("UICorner")
     FloatingButtonCorner.CornerRadius = UDim.new(1, 0)
     FloatingButtonCorner.Parent = ToggleHubBtn
-
-    local FloatingDiffuseGlow = Instance.new("ImageLabel")
-    FloatingDiffuseGlow.Name = "FloatingDiffuseYellowGlow"
-    FloatingDiffuseGlow.BackgroundTransparency = 1
-    FloatingDiffuseGlow.Image = "rbxassetid://5028857084"
-    FloatingDiffuseGlow.ImageColor3 = Color3.fromRGB(255, 190, 35)
-    FloatingDiffuseGlow.ImageTransparency = 0.28
-    FloatingDiffuseGlow.ScaleType = Enum.ScaleType.Stretch
-    FloatingDiffuseGlow.Size = UDim2.new(1, 48, 1, 48)
-    FloatingDiffuseGlow.Position = UDim2.new(0, -24, 0, -24)
-    FloatingDiffuseGlow.ZIndex = ToggleHubBtn.ZIndex
-    FloatingDiffuseGlow.Parent = ToggleHubBtn
 
     local FloatingButtonImage = Instance.new("ImageLabel")
     FloatingButtonImage.Name = "FloatingButtonImage"
@@ -2997,7 +2955,7 @@ function LZNLib:CreateWindow(options)
         end
         local tabLabel = Instance.new("TextLabel")
         tabLabel.Name = "TabName"
-        tabLabel.Size = UDim2.new(1, -54, 1, 0)
+        tabLabel.Size = UDim2.new(1, -36, 1, 0)
         tabLabel.Position = UDim2.new(0, 28, 0, 0)
         tabLabel.BackgroundTransparency = 1
         tabLabel.Text = name
@@ -3010,79 +2968,7 @@ function LZNLib:CreateWindow(options)
         tabLabel.Parent = button
         if not tabIcon then
             tabLabel.Position = UDim2.new(0, 10, 0, 0)
-            tabLabel.Size = UDim2.new(1, -30, 1, 0)
-        end
-
-        local normalizedTabName = string.lower(name)
-        local isExcludedFavoriteTab = normalizedTabName == "player" or normalizedTabName == "game" or normalizedTabName == "owner"
-        local favoriteButton, favoritePulse
-        local isFavorite = false
-        local favoritePulseRunning = false
-        local function setFavoriteVisual(enabled)
-            isFavorite = enabled
-            if favoriteButton then
-                favoriteButton.Text = enabled and "★" or "☆"
-                favoriteButton.TextColor3 = enabled and Color3.fromRGB(255, 196, 0) or Color3.fromRGB(170, 175, 185)
-            end
-            if favoritePulse then
-                favoritePulse.BackgroundTransparency = enabled and 0.82 or 1
-                favoritePulse.Visible = enabled
-            end
-        end
-        if not isExcludedFavoriteTab then
-            favoriteButton = Instance.new("TextButton")
-            favoriteButton.Name = "FavoriteTabButton"
-            favoriteButton.Size = UDim2.new(0, 20, 0, 20)
-            favoriteButton.Position = UDim2.new(1, -22, 0, 2)
-            favoriteButton.BackgroundTransparency = 1
-            favoriteButton.Text = "☆"
-            favoriteButton.TextColor3 = Color3.fromRGB(170, 175, 185)
-            favoriteButton.Font = Enum.Font.GothamBold
-            favoriteButton.TextSize = 16
-            favoriteButton.AutoButtonColor = false
-            favoriteButton.ZIndex = button.ZIndex + 4
-            favoriteButton.Parent = button
-
-            favoritePulse = Instance.new("Frame")
-            favoritePulse.Name = "FavoriteYellowPulse"
-            favoritePulse.Size = UDim2.new(1, -4, 1, -4)
-            favoritePulse.Position = UDim2.new(0, 2, 0, 2)
-            favoritePulse.BackgroundColor3 = Color3.fromRGB(255, 190, 25)
-            favoritePulse.BackgroundTransparency = 1
-            favoritePulse.BorderSizePixel = 0
-            favoritePulse.Visible = false
-            favoritePulse.ZIndex = button.ZIndex + 1
-            favoritePulse.Parent = button
-            Instance.new("UICorner", favoritePulse).CornerRadius = UDim.new(0, 7)
-
-            favoriteButton.MouseButton1Click:Connect(function()
-                setFavoriteVisual(not isFavorite)
-                if isFavorite then
-                    favoritePulse.BackgroundTransparency = 0.48
-                    TweenService:Create(favoritePulse, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                        BackgroundTransparency = 0.84
-                    }):Play()
-                    if not favoritePulseRunning then
-                        favoritePulseRunning = true
-                        task.spawn(function()
-                            while favoriteButton and favoriteButton.Parent and isFavorite do
-                                task.wait(2.8)
-                                if not isFavorite or not favoritePulse.Parent then break end
-                                favoritePulse.BackgroundTransparency = 0.72
-                                local pulseIn = TweenService:Create(favoritePulse, TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {BackgroundTransparency = 0.62})
-                                pulseIn:Play()
-                                pulseIn.Completed:Wait()
-                                if not isFavorite or not favoritePulse.Parent then break end
-                                TweenService:Create(favoritePulse, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {BackgroundTransparency = 0.84}):Play()
-                            end
-                            favoritePulseRunning = false
-                        end)
-                    end
-                else
-                    favoritePulse.BackgroundTransparency = 1
-                    favoritePulse.Visible = false
-                end
-            end)
+            tabLabel.Size = UDim2.new(1, -18, 1, 0)
         end
         AddClickEffect(button)
         button.MouseButton1Click:Connect(function() PlaySFX(SFX.Tab, 1); SelectPublicTab(name, false) end)
