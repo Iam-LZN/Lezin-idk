@@ -1162,27 +1162,6 @@ function LZNLib:CreateWindow(options)
     PopupBlur.Size = 0
     PopupBlur.Parent = Lighting
 
-    local WindowBlur = Instance.new("BlurEffect")
-    WindowBlur.Name = hubName .. "_WindowBlur"
-    WindowBlur.Size = 0
-    WindowBlur.Parent = Lighting
-
-    local WindowBlurTween
-    local function UpdateWindowBlur()
-        if WindowBlurTween then
-            WindowBlurTween:Cancel()
-        end
-        WindowBlurTween = TweenService:Create(
-            WindowBlur,
-            TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            {Size = MainFrame.Visible and 6 or 0}
-        )
-        WindowBlurTween:Play()
-    end
-
-    MainFrame:GetPropertyChangedSignal("Visible"):Connect(UpdateWindowBlur)
-    UpdateWindowBlur()
-
     local BlurOverlay = Instance.new("Frame")
     BlurOverlay.Name = "PopupBlurOverlay"
     BlurOverlay.Size = UDim2.new(1, 0, 1, 0)
@@ -1357,12 +1336,6 @@ function LZNLib:CreateWindow(options)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
-        end
-        if WindowBlurTween then
-            pcall(function() WindowBlurTween:Cancel() end)
-        end
-        if WindowBlur then
-            pcall(function() WindowBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
