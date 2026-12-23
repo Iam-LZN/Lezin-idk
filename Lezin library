@@ -154,6 +154,13 @@ local function CreateCustomIcon(parent, iconType, color, sizePx)
     elseif iconType == "success" then
         part(5, 2.5, -3, 1.5, 45, true)
         part(10, 2.5, 1.5, -0.5, -45, true)
+    elseif iconType == "clock" then
+        part(12, 2, 0, -6, 0, true)
+        part(12, 2, 0, 6, 0, true)
+        part(2, 12, -6, 0, 0, true)
+        part(2, 12, 6, 0, 0, true)
+        part(2, 5, 0, -1.5, 0, true)
+        part(4, 2, 1.5, 1.5, 35, true)
     elseif iconType == "error" then
         part(12, 2.5, 0, 0, 45, true)
         part(12, 2.5, 0, 0, -45, true)
@@ -330,7 +337,7 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
     elseif ownerTab then
         task.spawn(function()
             local imageAssets = {
-                {"https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png", "LZN_intro_logo.png", 170}
+                {"https://i.ibb.co/LznmhNQJ/file-00000000ed6c920eb61c81876197658a.png", "Chain_Library_Owner.png", 170}
             }
             for _, item in ipairs(imageAssets) do
                 if not ownerTab or not ownerTab.Page or not ownerTab.Page.Parent then break end
@@ -356,7 +363,7 @@ end
 function LZNLib:CreateWindow(options)
     options = options or {}
     local hubName = options.Name or "LZNUltraHub"
-    local titleText = options.Title or "LZN // ULTIMATE ENGINE"
+    local titleText = options.Title or "Chain Library"
     local bgImage = "https://i.ibb.co/TD5SQyGY/manhattan-cafe-umamusume-drawn-by-gwinggwing-sample-467edfd96009dfffca371a679c9c95bb.jpg"
     local floatImage = "rbxassetid://75283846905375"
     local musicId = options.MusicId or "rbxassetid://132631534724831"
@@ -413,6 +420,15 @@ function LZNLib:CreateWindow(options)
     end
 
     local Window = {}
+
+    local LibraryBackgroundBlur = Lighting:FindFirstChild(hubName .. "_LibraryBackgroundBlur")
+    if not LibraryBackgroundBlur then
+        LibraryBackgroundBlur = Instance.new("BlurEffect")
+        LibraryBackgroundBlur.Name = hubName .. "_LibraryBackgroundBlur"
+        LibraryBackgroundBlur.Size = 14
+        LibraryBackgroundBlur.Parent = Lighting
+    end
+    LibraryBackgroundBlur.Enabled = true
 
     local function CreateSFX(suffix, soundId, vol, pitch)
         local s = Instance.new("Sound")
@@ -1476,6 +1492,12 @@ function LZNLib:CreateWindow(options)
         elseif nType == "warning" or nType == "aviso" then
             mainCol = Color3.fromRGB(255, 190, 55)
             iconType = "fail"
+        elseif nType == "timeout" or nType == "tempo esgotado" then
+            mainCol = Color3.fromRGB(145, 150, 160)
+            iconType = "clock"
+        elseif nType == "many_attempts" or nType == "muitas_tentativas" or nType == "too_many_attempts" then
+            mainCol = Color3.fromRGB(210, 35, 50)
+            iconType = "error"
         end
 
         local card = Instance.new("Frame")
@@ -1566,7 +1588,7 @@ function LZNLib:CreateWindow(options)
     Window.NotifyAction = function(title, message, nType)
         Window:Notify({
             Type = nType or "info",
-            Title = tostring(title or "LZN Library"),
+            Title = tostring(title or "Chain Library"),
             Message = tostring(message or "Ação realizada"),
             Duration = 2.4
         })
