@@ -1243,8 +1243,12 @@ function LZNLib:CreateWindow(options)
     local HubOpen = true
     local IsAnimatingHub = false
 
-    -- Desfoque do cenário fora do hub (mantém a interface nítida)
-    local HubBackgroundBlur = Instance.new("BlurEffect")
+    -- Blur apenas no cenário, sem desfocar os elementos da interface.
+    local HubBackgroundBlur = Lighting:FindFirstChild(hubName .. "_BackgroundBlur")
+    if HubBackgroundBlur then
+        HubBackgroundBlur:Destroy()
+    end
+    HubBackgroundBlur = Instance.new("BlurEffect")
     HubBackgroundBlur.Name = hubName .. "_BackgroundBlur"
     HubBackgroundBlur.Size = 18
     HubBackgroundBlur.Parent = Lighting
@@ -1255,9 +1259,11 @@ function LZNLib:CreateWindow(options)
         HubOpen = not HubOpen
         PlaySFX(HubOpen and SFX.Open or SFX.Close, 1)
 
-        TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Size = HubOpen and 18 or 0
-        }):Play()
+        if HubBackgroundBlur and HubBackgroundBlur.Parent then
+            TweenService:Create(HubBackgroundBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = HubOpen and 18 or 0
+            }):Play()
+        end
 
         if HubOpen then
             MainFrame.Visible = true
