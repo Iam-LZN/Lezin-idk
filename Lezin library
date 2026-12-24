@@ -1157,6 +1157,21 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
+    -- Desfoque do cenário atrás do hub (sem desfocar a interface do próprio hub).
+    local HubBackgroundBlur = Instance.new("BlurEffect")
+    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
+    HubBackgroundBlur.Size = 0
+    HubBackgroundBlur.Parent = Lighting
+
+    local function SetHubBackgroundBlur(enabled)
+        if not HubBackgroundBlur or not HubBackgroundBlur.Parent then return end
+        TweenService:Create(
+            HubBackgroundBlur,
+            TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            { Size = enabled and 18 or 0 }
+        ):Play()
+    end
+
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1242,6 +1257,7 @@ function LZNLib:CreateWindow(options)
 
     local HubOpen = true
     local IsAnimatingHub = false
+    SetHubBackgroundBlur(true)
 
     ToggleHubBtn.MouseButton1Click:Connect(function()
         if IsAnimatingHub then return end
@@ -1251,6 +1267,7 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
+            SetHubBackgroundBlur(true)
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1260,6 +1277,7 @@ function LZNLib:CreateWindow(options)
                 IsAnimatingHub = false
             end)
         else
+            SetHubBackgroundBlur(false)
             CloseAllColorPickers()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
@@ -1336,6 +1354,9 @@ function LZNLib:CreateWindow(options)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
+        end
+        if HubBackgroundBlur then
+            pcall(function() HubBackgroundBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
