@@ -1,0 +1,1384 @@
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+local targetMaxZoom = 100000000000000000000000
+
+local function SafeSet(obj, prop, val)
+	pcall(function()
+		obj[prop] = val
+	end)
+end
+
+local function unlockCamera(char)
+	LocalPlayer.CameraMode = Enum.CameraMode.Classic
+	LocalPlayer.CameraMaxZoomDistance = targetMaxZoom
+	LocalPlayer.CameraMinZoomDistance = 0.5
+	if char then
+		local humanoid = char:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			pcall(function()
+				humanoid.CameraOffset = Vector3.zero
+			end)
+		end
+	end
+end
+
+unlockCamera(LocalPlayer.Character)
+
+pcall(function()
+	sethiddenproperty(Lighting, "Technology", Enum.Technology.ShadowMap)
+end)
+SafeSet(Lighting, "LightingStyle", Enum.LightingStyle.Realistic)
+SafeSet(Lighting, "Technology", Enum.Technology.ShadowMap)
+SafeSet(Lighting, "PrioritizeLightingQuality", true)
+
+for _, v in ipairs(Lighting:GetChildren()) do
+	if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky") then
+		v:Destroy()
+	end
+end
+
+Lighting.GlobalShadows = true
+Lighting.ShadowSoftness = 0.42
+Lighting.Brightness = 2.65
+Lighting.EnvironmentDiffuseScale = 1.0
+Lighting.EnvironmentSpecularScale = 1.35
+Lighting.OutdoorAmbient = Color3.fromRGB(78, 86, 108)
+Lighting.Ambient = Color3.fromRGB(42, 46, 58)
+Lighting.ColorShift_Top = Color3.fromRGB(255, 244, 224)
+Lighting.ColorShift_Bottom = Color3.fromRGB(28, 36, 55)
+Lighting.ExposureCompensation = 0.2
+
+local Atmosphere = Instance.new("Atmosphere")
+Atmosphere.Density = 0.30
+Atmosphere.Offset = 0.18
+Atmosphere.Color = Color3.fromRGB(205, 225, 250)
+Atmosphere.Decay = Color3.fromRGB(115, 138, 178)
+Atmosphere.Glare = 0.35
+Atmosphere.Haze = 1.15
+Atmosphere.Parent = Lighting
+
+local Sky = Instance.new("Sky")
+Sky.SunAngularSize = 21
+Sky.MoonAngularSize = 13
+Sky.StarCount = 4500
+Sky.CelestialBodiesShown = true
+Sky.Parent = Lighting
+
+local ColorCorrection = Instance.new("ColorCorrectionEffect")
+ColorCorrection.Brightness = 0.03
+ColorCorrection.Contrast = 0.14
+ColorCorrection.Saturation = 0.28
+ColorCorrection.TintColor = Color3.fromRGB(255, 249, 240)
+ColorCorrection.Parent = Lighting
+
+local Bloom = Instance.new("BloomEffect")
+Bloom.Intensity = 0.38
+Bloom.Size = 38
+Bloom.Threshold = 1.05
+Bloom.Parent = Lighting
+
+local SunRays = Instance.new("SunRaysEffect")
+SunRays.Intensity = 0.26
+SunRays.Spread = 0.92
+SunRays.Parent = Lighting
+
+local DepthOfField = Instance.new("DepthOfFieldEffect")
+DepthOfField.FarIntensity = 0.14
+DepthOfField.FocusDistance = 52
+DepthOfField.InFocusRadius = 42
+DepthOfField.NearIntensity = 0.08
+DepthOfField.Parent = Lighting
+
+local Terrain = Workspace:FindFirstChildOfClass("Terrain")
+if Terrain then
+	Terrain.WaterTransparency = 0.92
+	Terrain.WaterReflectance = 1
+	Terrain.WaterWaveSize = 0.24
+	Terrain.WaterWaveSpeed = 12
+	Terrain.WaterColor = Color3.fromRGB(14, 88, 128)
+	pcall(function()
+		Terrain.Decoration = true
+	end)
+end
+
+local function IsCharacterPart(obj)
+	local char = LocalPlayer.Character
+	return char ~= nil and obj:IsDescendantOf(char)
+end
+
+local function HasAnyLight(part)
+	for _, child in ipairs(part:GetChildren()) do
+		if child:IsA("PointLight") or child:IsA("SpotLight") or child:IsA("SurfaceLight") then
+			return true
+		end
+	end
+	return false
+end
+
+local function ApplySmartLight(part)
+	if not part:IsA("BasePart") then return end
+	if IsCharacterPart(part) then return end
+	if HasAnyLight(part) then return end
+	if part.Transparency >= 0.85 then return end
+
+	local maxAxis = math.max(part.Size.X, part.Size.Y, part.Size.Z)
+	if maxAxis < 0.25 or maxAxis > 45 then return end
+
+	local mat = part.Material
+	local col = part.Color
+	local lum = (col.R * 0.299) + (col.G * 0.587) + (col.B * 0.114)
+	local isBrightObject = false
+	local brightness = 0.55
+	local range = math.clamp(maxAxis * 2.4 + 4.5, 6, 18)
+
+	if mat == Enum.Material.Neon then
+		isBrightObject = true
+		brightness = math.clamp(0.45 + (lum * 0.55), 0.45, 0.95)
+	elseif mat == Enum.Material.ForceField then
+		isBrightObject = true
+		brightness = 0.65
+		range = math.clamp(maxAxis * 2.0 + 4, 6, 14)
+	elseif mat == Enum.Material.Glass and lum > 0.72 then
+		local lowerName = part.Name:lower()
+		if lowerName:find("light") or lowerName:find("lamp") or lowerName:find("luz") or lowerName:find("neon") or lowerName:find("glow") or lowerName:find("bulb") or lowerName:find("farol") then
+			isBrightObject = true
+			brightness = 0.58
+		end
+	end
+
+	if isBrightObject then
+		local light = Instance.new("PointLight")
+		light.Name = "LZN_SmartLight"
+		light.Color = Color3.new(
+			math.clamp(col.R * 0.92 + 0.08, 0, 1),
+			math.clamp(col.G * 0.92 + 0.08, 0, 1),
+			math.clamp(col.B * 0.92 + 0.08, 0, 1)
+		)
+		light.Brightness = brightness
+		light.Range = range
+		light.Shadows = true
+		light.Parent = part
+	end
+end
+
+local function RemasterPart(obj)
+	if IsCharacterPart(obj) then return end
+	if obj:IsA("BasePart") then
+		if obj.Material == Enum.Material.SmoothPlastic or obj.Material == Enum.Material.Plastic then
+			if obj.Transparency == 0 then
+				obj.Reflectance = math.max(obj.Reflectance, 0.08)
+			end
+		elseif obj.Material == Enum.Material.Metal or obj.Material == Enum.Material.DiamondPlate or obj.Material == Enum.Material.CorrodedMetal then
+			obj.Reflectance = math.max(obj.Reflectance, 0.38)
+		elseif obj.Material == Enum.Material.Glass or obj.Material == Enum.Material.Ice or obj.Material == Enum.Material.Marble or obj.Material == Enum.Material.Granite then
+			obj.Reflectance = math.max(obj.Reflectance, 0.42)
+		end
+		if obj.Name:lower():find("water") or obj.Material == Enum.Material.Water then
+			obj.Transparency = 0.88
+			obj.Reflectance = 0.95
+			obj.Material = Enum.Material.Glass
+		end
+		ApplySmartLight(obj)
+	elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+		if obj.Name ~= "LZN_SmartLight" then
+			obj.Shadows = true
+			obj.Brightness = math.clamp(obj.Brightness * 1.15, 0.5, 2.8)
+		end
+	end
+end
+
+for _, desc in ipairs(Workspace:GetDescendants()) do
+	RemasterPart(desc)
+end
+Workspace.DescendantAdded:Connect(RemasterPart)
+
+local WeatherAnchor = Instance.new("Part")
+WeatherAnchor.Name = "LZN_WeatherAnchor"
+WeatherAnchor.Size = Vector3.new(2, 2, 2)
+WeatherAnchor.Anchored = true
+WeatherAnchor.CanCollide = false
+WeatherAnchor.Transparency = 1
+WeatherAnchor.Parent = Workspace
+
+local RainEmitter = Instance.new("ParticleEmitter")
+RainEmitter.Texture = "rbxassetid://241685484"
+RainEmitter.Color = ColorSequence.new(Color3.fromRGB(175, 210, 245))
+RainEmitter.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.14), NumberSequenceKeypoint.new(1, 0.14)})
+RainEmitter.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.65)})
+RainEmitter.Lifetime = NumberRange.new(0.45, 0.7)
+RainEmitter.Speed = NumberRange.new(65, 85)
+RainEmitter.EmissionDirection = Enum.NormalId.Bottom
+RainEmitter.SpreadAngle = Vector2.new(4, 4)
+RainEmitter.Acceleration = Vector3.new(-6, -55, 0)
+RainEmitter.Rate = 0
+RainEmitter.Parent = WeatherAnchor
+
+local SnowEmitter = Instance.new("ParticleEmitter")
+SnowEmitter.Texture = "rbxassetid://241685484"
+SnowEmitter.Color = ColorSequence.new(Color3.fromRGB(248, 252, 255))
+SnowEmitter.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 0.22)})
+SnowEmitter.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.5)})
+SnowEmitter.Lifetime = NumberRange.new(1.8, 2.8)
+SnowEmitter.Speed = NumberRange.new(8, 15)
+SnowEmitter.EmissionDirection = Enum.NormalId.Bottom
+SnowEmitter.SpreadAngle = Vector2.new(22, 22)
+SnowEmitter.Acceleration = Vector3.new(4, -9, 2)
+SnowEmitter.Rate = 0
+SnowEmitter.Parent = WeatherAnchor
+
+local CurrentWeather = "Normal"
+local CurrentSkybox = "Skybox"
+
+local SkyboxPresets = {
+	["Aurora Boreal Noite"] = {Bk = 15983968922, Dn = 15983966825, Ft = 15983965025, Lf = 15983967420, Rt = 15983966246, Up = 15983964246},
+	["Noite Estrelada Roxa"] = {Bk = 159454299, Dn = 159454296, Ft = 159454293, Lf = 159454286, Rt = 159454300, Up = 159454288},
+	["Pôr do Sol Laranja"] = {Bk = 323494035, Dn = 323494368, Ft = 323494130, Lf = 323494252, Rt = 323494067, Up = 323493360},
+	["Pôr do Sol Rosa Aesthetic"] = {Bk = 151165214, Dn = 151165197, Ft = 151165224, Lf = 151165191, Rt = 151165206, Up = 151165227},
+	["Céu Azul Anime Ghibli"] = {Bk = 6444884337, Dn = 6444884785, Ft = 6444884337, Lf = 6444884337, Rt = 6444884337, Up = 6412503613},
+	["Nuvens Azuis Suaves"] = {Bk = 570557514, Dn = 570557775, Ft = 570557559, Lf = 570557620, Rt = 570557672, Up = 570557727},
+	["Céu Noturno Realista"] = {Bk = 12064107, Dn = 12063984, Ft = 12064115, Lf = 12064121, Rt = 12064131, Up = 12064152},
+	["Lua Cheia Estrelada"] = {Bk = 144933262, Dn = 144931530, Ft = 144933262, Lf = 144933244, Rt = 144933299, Up = 144931564},
+	["Espaço Negro Puro"] = {Bk = 159454299, Dn = 159454296, Ft = 159454293, Lf = 159454286, Rt = 159454300, Up = 159454288},
+	["Entardecer Dourado"] = {Bk = 458016711, Dn = 458016826, Ft = 458016532, Lf = 458016655, Rt = 458016782, Up = 458016792},
+	["Crepúsculo Violeta"] = {Bk = 1550252519, Dn = 1550252279, Ft = 1550252452, Lf = 1550252610, Rt = 1550252686, Up = 1550252778},
+	["Lua de Sangue"] = {Bk = 401664839, Dn = 401664862, Ft = 401664960, Lf = 401664881, Rt = 401664901, Up = 401664936},
+	["Céu Limpo Verão"] = {Bk = 271042516, Dn = 271077243, Ft = 271042556, Lf = 271042310, Rt = 271042467, Up = 271077958},
+	["Tempestade Sombria"] = {Bk = 169696662, Dn = 169696678, Ft = 169696662, Lf = 169696662, Rt = 169696662, Up = 169696678},
+	["Montanhas Nevadas"] = {Bk = 155441936, Dn = 155441802, Ft = 155441818, Lf = 155441777, Rt = 155441874, Up = 155441905},
+	["Céu de Fogo Apocalipse"] = {Bk = 149397692, Dn = 149397686, Ft = 149397697, Lf = 149397684, Rt = 149397688, Up = 149397702},
+	["Nuvens Dramáticas"] = {Bk = 187051520, Dn = 187051535, Ft = 187051548, Lf = 187051559, Rt = 187051573, Up = 187051586},
+	["Noite Urbana Brilhante"] = {Bk = 16553658937, Dn = 16553660713, Ft = 16553662144, Lf = 16553663412, Rt = 16553664891, Up = 16553666120},
+	["Cyberpunk Neon"] = {Bk = 5255832541, Dn = 5255832890, Ft = 5255833102, Lf = 5255833344, Rt = 5255833588, Up = 5255833811},
+	["Vaporwave Retrô"] = {Bk = 1735432523, Dn = 1735432610, Ft = 1735432699, Lf = 1735432788, Rt = 1735432877, Up = 1735432966},
+	["Deserto Escaldante"] = {Bk = 144931530, Dn = 144931564, Ft = 144933244, Lf = 144933262, Rt = 144933299, Up = 144931530},
+	["Céu de Inverno Neve"] = {Bk = 161430956, Dn = 161430972, Ft = 161430988, Lf = 161431004, Rt = 161431020, Up = 161431036},
+	["Via Láctea Profunda"] = {Bk = 159454293, Dn = 159454296, Ft = 159454299, Lf = 159454286, Rt = 159454300, Up = 159454288},
+	["Nebulosa Cósmica Azul"] = {Bk = 159454296, Dn = 159454293, Ft = 159454300, Lf = 159454288, Rt = 159454299, Up = 159454286},
+	["Galáxia Rosa Neon"] = {Bk = 159454286, Dn = 159454288, Ft = 159454299, Lf = 159454296, Rt = 159454293, Up = 159454300},
+	["Céu Pastel Rosa"] = {Bk = 151165191, Dn = 151165197, Ft = 151165206, Lf = 151165214, Rt = 151165224, Up = 151165227},
+	["Céu Pastel Azul"] = {Bk = 151165206, Dn = 151165197, Ft = 151165214, Lf = 151165224, Rt = 151165191, Up = 151165227},
+	["Horizonte Dourado"] = {Bk = 458016792, Dn = 458016826, Ft = 458016711, Lf = 458016532, Rt = 458016655, Up = 458016782},
+	["Amanhecer Suave"] = {Bk = 323494067, Dn = 323494368, Ft = 323494252, Lf = 323494130, Rt = 323494035, Up = 323493360},
+	["Nuvens de Algodão"] = {Bk = 570557620, Dn = 570557775, Ft = 570557672, Lf = 570557514, Rt = 570557559, Up = 570557727},
+	["Aurora Polar Clara"] = {Bk = 570557559, Dn = 570557775, Ft = 570557514, Lf = 570557672, Rt = 570557620, Up = 570557727},
+	["Céu Mágico Fantasia"] = {Bk = 570557727, Dn = 570557775, Ft = 570557620, Lf = 570557559, Rt = 570557514, Up = 570557672},
+	["Planeta Alienígena"] = {Bk = 159454298, Dn = 159454296, Ft = 159454294, Lf = 159454295, Rt = 159454291, Up = 159454288},
+	["Buraco Negro Espacial"] = {Bk = 159454301, Dn = 159454300, Ft = 159454299, Lf = 159454293, Rt = 159454296, Up = 159454286},
+	["Chuva de Meteoros"] = {Bk = 159454294, Dn = 159454296, Ft = 159454295, Lf = 159454291, Rt = 159454298, Up = 159454288},
+	["Constelação Brilhante"] = {Bk = 159454295, Dn = 159454300, Ft = 159454291, Lf = 159454294, Rt = 159454299, Up = 159454288},
+	["Estrelas Cadentes"] = {Bk = 159454291, Dn = 159454296, Ft = 159454299, Lf = 159454293, Rt = 159454295, Up = 159454286},
+	["Céu de Fogo Vulcão"] = {Bk = 149397688, Dn = 149397686, Ft = 149397684, Lf = 149397697, Rt = 149397692, Up = 149397702},
+	["Nuvens Escuras Trovão"] = {Bk = 169696678, Dn = 169696662, Ft = 169696678, Lf = 169696662, Rt = 169696678, Up = 169696662},
+	["Neblina Misteriosa"] = {Bk = 15983965025, Dn = 15983966825, Ft = 15983968922, Lf = 15983966246, Rt = 15983967420, Up = 15983964246},
+	["Aurora Azul Galáxia"] = {Bk = 15983967420, Dn = 15983966825, Ft = 15983966246, Lf = 15983965025, Rt = 15983968922, Up = 15983964246},
+	["Outrun Synthwave"] = {Bk = 15983966246, Dn = 15983966825, Ft = 15983967420, Lf = 15983968922, Rt = 15983965025, Up = 15983964246}
+}
+
+local SkyboxOrder = {
+	"Aurora Boreal Noite",
+	"Noite Estrelada Roxa",
+	"Pôr do Sol Laranja",
+	"Pôr do Sol Rosa Aesthetic",
+	"Céu Azul Anime Ghibli",
+	"Nuvens Azuis Suaves",
+	"Céu Noturno Realista",
+	"Lua Cheia Estrelada",
+	"Espaço Negro Puro",
+	"Entardecer Dourado",
+	"Crepúsculo Violeta",
+	"Lua de Sangue",
+	"Céu Limpo Verão",
+	"Tempestade Sombria",
+	"Montanhas Nevadas",
+	"Céu de Fogo Apocalipse",
+	"Nuvens Dramáticas",
+	"Noite Urbana Brilhante",
+	"Cyberpunk Neon",
+	"Vaporwave Retrô",
+	"Deserto Escaldante",
+	"Céu de Inverno Neve",
+	"Via Láctea Profunda",
+	"Nebulosa Cósmica Azul",
+	"Galáxia Rosa Neon",
+	"Céu Pastel Rosa",
+	"Céu Pastel Azul",
+	"Horizonte Dourado",
+	"Amanhecer Suave",
+	"Nuvens de Algodão",
+	"Aurora Polar Clara",
+	"Céu Mágico Fantasia",
+	"Planeta Alienígena",
+	"Buraco Negro Espacial",
+	"Chuva de Meteoros",
+	"Constelação Brilhante",
+	"Estrelas Cadentes",
+	"Céu de Fogo Vulcão",
+	"Nuvens Escuras Trovão",
+	"Neblina Misteriosa",
+	"Aurora Azul Galáxia",
+	"Outrun Synthwave"
+}
+
+local WeatherPresets = {
+	Normal = {
+		Brightness = 2.65,
+		Exposure = 0.20,
+		ShadowSoftness = 0.42,
+		OutdoorAmbient = Color3.fromRGB(78, 86, 108),
+		AtmoDensity = 0.30,
+		AtmoHaze = 1.15,
+		AtmoColor = Color3.fromRGB(205, 225, 250),
+		AtmoDecay = Color3.fromRGB(115, 138, 178),
+		Tint = Color3.fromRGB(255, 249, 240),
+		Saturation = 0.28,
+		Contrast = 0.14,
+		SunIntensity = 0.26,
+		SunSpread = 0.92,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 12.0,
+		LockClock = false
+	},
+	["Noite lua cheia"] = {
+		Brightness = 1.35,
+		Exposure = 0.12,
+		ShadowSoftness = 0.55,
+		OutdoorAmbient = Color3.fromRGB(48, 64, 98),
+		AtmoDensity = 0.32,
+		AtmoHaze = 1.25,
+		AtmoColor = Color3.fromRGB(125, 155, 210),
+		AtmoDecay = Color3.fromRGB(65, 88, 135),
+		Tint = Color3.fromRGB(210, 226, 255),
+		Saturation = 0.15,
+		Contrast = 0.18,
+		SunIntensity = 0.08,
+		SunSpread = 0.85,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 0.0,
+		LockClock = true
+	},
+	["7 da manhã quase chovendo"] = {
+		Brightness = 1.55,
+		Exposure = -0.05,
+		ShadowSoftness = 0.88,
+		OutdoorAmbient = Color3.fromRGB(72, 82, 96),
+		AtmoDensity = 0.46,
+		AtmoHaze = 2.35,
+		AtmoColor = Color3.fromRGB(145, 162, 182),
+		AtmoDecay = Color3.fromRGB(88, 104, 126),
+		Tint = Color3.fromRGB(198, 212, 228),
+		Saturation = -0.08,
+		Contrast = 0.10,
+		SunIntensity = 0.04,
+		SunSpread = 0.65,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 7.0,
+		LockClock = true
+	},
+	["7 da manhã nascendo o sol"] = {
+		Brightness = 2.35,
+		Exposure = 0.18,
+		ShadowSoftness = 0.52,
+		OutdoorAmbient = Color3.fromRGB(112, 88, 82),
+		AtmoDensity = 0.34,
+		AtmoHaze = 1.65,
+		AtmoColor = Color3.fromRGB(255, 198, 155),
+		AtmoDecay = Color3.fromRGB(195, 132, 110),
+		Tint = Color3.fromRGB(255, 226, 198),
+		Saturation = 0.34,
+		Contrast = 0.15,
+		SunIntensity = 0.34,
+		SunSpread = 0.95,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 7.0,
+		LockClock = true
+	},
+	["Pôr do sol"] = {
+		Brightness = 2.25,
+		Exposure = 0.16,
+		ShadowSoftness = 0.58,
+		OutdoorAmbient = Color3.fromRGB(118, 76, 78),
+		AtmoDensity = 0.36,
+		AtmoHaze = 1.85,
+		AtmoColor = Color3.fromRGB(255, 165, 120),
+		AtmoDecay = Color3.fromRGB(175, 92, 95),
+		Tint = Color3.fromRGB(255, 208, 178),
+		Saturation = 0.40,
+		Contrast = 0.18,
+		SunIntensity = 0.38,
+		SunSpread = 0.98,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 17.5,
+		LockClock = true
+	},
+	["Nostálgico"] = {
+		Brightness = 2.05,
+		Exposure = 0.08,
+		ShadowSoftness = 0.65,
+		OutdoorAmbient = Color3.fromRGB(104, 94, 78),
+		AtmoDensity = 0.38,
+		AtmoHaze = 1.75,
+		AtmoColor = Color3.fromRGB(232, 214, 178),
+		AtmoDecay = Color3.fromRGB(155, 136, 104),
+		Tint = Color3.fromRGB(248, 228, 188),
+		Saturation = -0.32,
+		Contrast = 0.24,
+		SunIntensity = 0.16,
+		SunSpread = 0.82,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = true,
+		ForceClock = 16.0,
+		LockClock = true
+	},
+	Quente = {
+		Brightness = 3.15,
+		Exposure = 0.35,
+		ShadowSoftness = 0.28,
+		OutdoorAmbient = Color3.fromRGB(125, 98, 75),
+		AtmoDensity = 0.34,
+		AtmoHaze = 1.85,
+		AtmoColor = Color3.fromRGB(255, 225, 175),
+		AtmoDecay = Color3.fromRGB(215, 150, 95),
+		Tint = Color3.fromRGB(255, 238, 205),
+		Saturation = 0.42,
+		Contrast = 0.20,
+		SunIntensity = 0.38,
+		SunSpread = 0.95,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 13.5,
+		LockClock = true
+	},
+	Frio = {
+		Brightness = 1.95,
+		Exposure = 0.05,
+		ShadowSoftness = 0.55,
+		OutdoorAmbient = Color3.fromRGB(68, 92, 122),
+		AtmoDensity = 0.38,
+		AtmoHaze = 1.5,
+		AtmoColor = Color3.fromRGB(175, 210, 245),
+		AtmoDecay = Color3.fromRGB(95, 130, 175),
+		Tint = Color3.fromRGB(210, 232, 255),
+		Saturation = 0.12,
+		Contrast = 0.16,
+		SunIntensity = 0.15,
+		SunSpread = 0.78,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 9.0,
+		LockClock = true
+	},
+	Chuvoso = {
+		Brightness = 1.35,
+		Exposure = -0.1,
+		ShadowSoftness = 0.85,
+		OutdoorAmbient = Color3.fromRGB(58, 68, 82),
+		AtmoDensity = 0.48,
+		AtmoHaze = 2.2,
+		AtmoColor = Color3.fromRGB(125, 142, 165),
+		AtmoDecay = Color3.fromRGB(75, 90, 112),
+		Tint = Color3.fromRGB(185, 200, 220),
+		Saturation = -0.12,
+		Contrast = 0.12,
+		SunIntensity = 0.02,
+		SunSpread = 0.5,
+		RainRate = 220,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 14.0,
+		LockClock = true
+	},
+	Tempestade = {
+		Brightness = 0.85,
+		Exposure = -0.25,
+		ShadowSoftness = 0.95,
+		OutdoorAmbient = Color3.fromRGB(36, 42, 56),
+		AtmoDensity = 0.58,
+		AtmoHaze = 2.8,
+		AtmoColor = Color3.fromRGB(78, 88, 108),
+		AtmoDecay = Color3.fromRGB(45, 52, 68),
+		Tint = Color3.fromRGB(155, 170, 195),
+		Saturation = -0.25,
+		Contrast = 0.24,
+		SunIntensity = 0,
+		SunSpread = 0.3,
+		RainRate = 420,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 15.5,
+		LockClock = true
+	},
+	Inverno = {
+		Brightness = 2.15,
+		Exposure = 0.15,
+		ShadowSoftness = 0.62,
+		OutdoorAmbient = Color3.fromRGB(95, 118, 148),
+		AtmoDensity = 0.44,
+		AtmoHaze = 1.95,
+		AtmoColor = Color3.fromRGB(205, 228, 252),
+		AtmoDecay = Color3.fromRGB(130, 165, 205),
+		Tint = Color3.fromRGB(225, 240, 255),
+		Saturation = 0.05,
+		Contrast = 0.15,
+		SunIntensity = 0.18,
+		SunSpread = 0.85,
+		RainRate = 0,
+		SnowRate = 140,
+		GrainActive = false,
+		ForceClock = 11.0,
+		LockClock = true
+	},
+	Ensolarado = {
+		Brightness = 2.75,
+		Exposure = 0.22,
+		ShadowSoftness = 0.42,
+		OutdoorAmbient = Color3.fromRGB(82, 92, 115),
+		AtmoDensity = 0.28,
+		AtmoHaze = 1.1,
+		AtmoColor = Color3.fromRGB(210, 232, 255),
+		AtmoDecay = Color3.fromRGB(115, 142, 185),
+		Tint = Color3.fromRGB(255, 250, 242),
+		Saturation = 0.32,
+		Contrast = 0.15,
+		SunIntensity = 0.28,
+		SunSpread = 0.92,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 12.0,
+		LockClock = true
+	},
+	Neve = {
+		Brightness = 2.3,
+		Exposure = 0.18,
+		ShadowSoftness = 0.72,
+		OutdoorAmbient = Color3.fromRGB(110, 132, 158),
+		AtmoDensity = 0.52,
+		AtmoHaze = 2.4,
+		AtmoColor = Color3.fromRGB(220, 236, 252),
+		AtmoDecay = Color3.fromRGB(150, 178, 210),
+		Tint = Color3.fromRGB(232, 244, 255),
+		Saturation = -0.05,
+		Contrast = 0.10,
+		SunIntensity = 0.10,
+		SunSpread = 0.7,
+		RainRate = 0,
+		SnowRate = 320,
+		GrainActive = false,
+		ForceClock = 12.5,
+		LockClock = true
+	},
+	Primavera = {
+		Brightness = 2.7,
+		Exposure = 0.2,
+		ShadowSoftness = 0.46,
+		OutdoorAmbient = Color3.fromRGB(92, 108, 98),
+		AtmoDensity = 0.30,
+		AtmoHaze = 1.25,
+		AtmoColor = Color3.fromRGB(220, 245, 235),
+		AtmoDecay = Color3.fromRGB(130, 175, 160),
+		Tint = Color3.fromRGB(250, 255, 245),
+		Saturation = 0.38,
+		Contrast = 0.14,
+		SunIntensity = 0.26,
+		SunSpread = 0.9,
+		RainRate = 0,
+		SnowRate = 0,
+		GrainActive = false,
+		ForceClock = 10.5,
+		LockClock = true
+	}
+}
+
+local WeatherOrder = {
+	"Normal",
+	"Noite lua cheia",
+	"7 da manhã quase chovendo",
+	"7 da manhã nascendo o sol",
+	"Pôr do sol",
+	"Nostálgico",
+	"Quente",
+	"Frio",
+	"Chuvoso",
+	"Tempestade",
+	"Inverno",
+	"Ensolarado",
+	"Neve",
+	"Primavera"
+}
+
+local GuiParent = (gethui and gethui()) or CoreGui
+if GuiParent:FindFirstChild("LZN_RTX_UI") then
+	GuiParent.LZN_RTX_UI:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "LZN_RTX_UI"
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 50
+ScreenGui.Parent = GuiParent
+
+local NostalgicFrame = Instance.new("Frame")
+NostalgicFrame.Name = "NostalgicGrain"
+NostalgicFrame.Size = UDim2.new(1, 0, 1, 0)
+NostalgicFrame.BackgroundColor3 = Color3.fromRGB(28, 22, 14)
+NostalgicFrame.BackgroundTransparency = 0.92
+NostalgicFrame.BorderSizePixel = 0
+NostalgicFrame.Visible = false
+NostalgicFrame.ZIndex = 3
+NostalgicFrame.Parent = ScreenGui
+
+local GrainDots = {}
+local rng = Random.new()
+for i = 1, 140 do
+	local dot = Instance.new("Frame")
+	dot.Name = "GrainDot"
+	dot.Size = UDim2.new(0, rng:NextInteger(2, 4), 0, rng:NextInteger(2, 4))
+	dot.Position = UDim2.new(rng:NextNumber(0, 1), 0, rng:NextNumber(0, 1), 0)
+	dot.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(255, 240, 210) or Color3.fromRGB(20, 16, 12)
+	dot.BackgroundTransparency = rng:NextNumber(0.68, 0.88)
+	dot.BorderSizePixel = 0
+	dot.ZIndex = 4
+	dot.Parent = NostalgicFrame
+	table.insert(GrainDots, dot)
+end
+
+local DrawerHandle = Instance.new("TextButton")
+DrawerHandle.Name = "DrawerHandle"
+DrawerHandle.AnchorPoint = Vector2.new(0, 1)
+DrawerHandle.Size = UDim2.new(0, 34, 0, 28)
+DrawerHandle.Position = UDim2.new(0, 8, 1, -24)
+DrawerHandle.BackgroundColor3 = Color3.fromRGB(15, 18, 25)
+DrawerHandle.BackgroundTransparency = 0.35
+DrawerHandle.BorderSizePixel = 0
+DrawerHandle.Font = Enum.Font.GothamBold
+DrawerHandle.TextSize = 15
+DrawerHandle.TextColor3 = Color3.fromRGB(255, 255, 255)
+DrawerHandle.Text = ">"
+DrawerHandle.AutoButtonColor = false
+DrawerHandle.ZIndex = 25
+DrawerHandle.Parent = ScreenGui
+
+local DrawerHandleCorner = Instance.new("UICorner")
+DrawerHandleCorner.CornerRadius = UDim.new(0, 6)
+DrawerHandleCorner.Parent = DrawerHandle
+
+local ControlsHolder = Instance.new("Frame")
+ControlsHolder.Name = "ControlsHolder"
+ControlsHolder.AnchorPoint = Vector2.new(0, 1)
+ControlsHolder.Size = UDim2.new(0, 200, 0, 260)
+ControlsHolder.Position = UDim2.new(0, -210, 1, 0)
+ControlsHolder.BackgroundTransparency = 1
+ControlsHolder.BorderSizePixel = 0
+ControlsHolder.Visible = false
+ControlsHolder.ZIndex = 10
+ControlsHolder.Parent = ScreenGui
+
+local ClockBtn = Instance.new("TextButton")
+ClockBtn.Name = "TimeDisplay"
+ClockBtn.AnchorPoint = Vector2.new(0, 1)
+ClockBtn.Size = UDim2.new(0, 66, 0, 26)
+ClockBtn.Position = UDim2.new(0, 24, 1, -24)
+ClockBtn.BackgroundTransparency = 1
+ClockBtn.BorderSizePixel = 0
+ClockBtn.Font = Enum.Font.GothamBold
+ClockBtn.TextSize = 16
+ClockBtn.TextXAlignment = Enum.TextXAlignment.Left
+ClockBtn.TextYAlignment = Enum.TextYAlignment.Center
+ClockBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ClockBtn.TextStrokeTransparency = 0.35
+ClockBtn.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+ClockBtn.Text = "12:00"
+ClockBtn.AutoButtonColor = false
+ClockBtn.Parent = ControlsHolder
+
+local TimeInput = Instance.new("TextBox")
+TimeInput.Name = "TimeInput"
+TimeInput.AnchorPoint = Vector2.new(0, 1)
+TimeInput.Size = UDim2.new(0, 48, 0, 22)
+TimeInput.Position = UDim2.new(0, 94, 1, -26)
+TimeInput.BackgroundColor3 = Color3.fromRGB(15, 18, 25)
+TimeInput.BackgroundTransparency = 0.45
+TimeInput.BorderSizePixel = 0
+TimeInput.Font = Enum.Font.GothamMedium
+TimeInput.TextSize = 12
+TimeInput.PlaceholderText = "00:00"
+TimeInput.PlaceholderColor3 = Color3.fromRGB(170, 175, 185)
+TimeInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+TimeInput.Text = ""
+TimeInput.ClearTextOnFocus = false
+TimeInput.Parent = ControlsHolder
+
+local TimeInputCorner = Instance.new("UICorner")
+TimeInputCorner.CornerRadius = UDim.new(0, 6)
+TimeInputCorner.Parent = TimeInput
+
+local WeatherDropdownBtn = Instance.new("TextButton")
+WeatherDropdownBtn.Name = "WeatherDropdownBtn"
+WeatherDropdownBtn.AnchorPoint = Vector2.new(0, 1)
+WeatherDropdownBtn.Size = UDim2.new(0, 176, 0, 24)
+WeatherDropdownBtn.Position = UDim2.new(0, 24, 1, -54)
+WeatherDropdownBtn.BackgroundColor3 = Color3.fromRGB(15, 18, 25)
+WeatherDropdownBtn.BackgroundTransparency = 0.35
+WeatherDropdownBtn.BorderSizePixel = 0
+WeatherDropdownBtn.Font = Enum.Font.GothamBold
+WeatherDropdownBtn.TextSize = 12
+WeatherDropdownBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+WeatherDropdownBtn.Text = CurrentWeather .. "  ▾"
+WeatherDropdownBtn.AutoButtonColor = true
+WeatherDropdownBtn.ZIndex = 10
+WeatherDropdownBtn.Parent = ControlsHolder
+
+local WeatherDropdownCorner = Instance.new("UICorner")
+WeatherDropdownCorner.CornerRadius = UDim.new(0, 6)
+WeatherDropdownCorner.Parent = WeatherDropdownBtn
+
+local WeatherListFrame = Instance.new("ScrollingFrame")
+WeatherListFrame.Name = "WeatherList"
+WeatherListFrame.AnchorPoint = Vector2.new(0, 1)
+WeatherListFrame.Size = UDim2.new(0, 176, 0, 168)
+WeatherListFrame.Position = UDim2.new(0, 24, 1, -82)
+WeatherListFrame.BackgroundColor3 = Color3.fromRGB(12, 15, 22)
+WeatherListFrame.BackgroundTransparency = 0.18
+WeatherListFrame.BorderSizePixel = 0
+WeatherListFrame.ScrollBarThickness = 3
+WeatherListFrame.CanvasSize = UDim2.new(0, 0, 0, #WeatherOrder * 24)
+WeatherListFrame.Visible = false
+WeatherListFrame.ZIndex = 15
+WeatherListFrame.Parent = ControlsHolder
+
+local WeatherListCorner = Instance.new("UICorner")
+WeatherListCorner.CornerRadius = UDim.new(0, 6)
+WeatherListCorner.Parent = WeatherListFrame
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Padding = UDim.new(0, 0)
+UIListLayout.Parent = WeatherListFrame
+
+local EventsDropdownBtn = Instance.new("TextButton")
+EventsDropdownBtn.Name = "EventsDropdownBtn"
+EventsDropdownBtn.AnchorPoint = Vector2.new(0, 1)
+EventsDropdownBtn.Size = UDim2.new(0, 176, 0, 24)
+EventsDropdownBtn.Position = UDim2.new(0, 24, 1, -84)
+EventsDropdownBtn.BackgroundColor3 = Color3.fromRGB(15, 18, 25)
+EventsDropdownBtn.BackgroundTransparency = 0.35
+EventsDropdownBtn.BorderSizePixel = 0
+EventsDropdownBtn.Font = Enum.Font.GothamBold
+EventsDropdownBtn.TextSize = 12
+EventsDropdownBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+EventsDropdownBtn.Text = "eventos/+  ▾"
+EventsDropdownBtn.AutoButtonColor = true
+EventsDropdownBtn.ZIndex = 10
+EventsDropdownBtn.Parent = ControlsHolder
+
+local EventsDropdownCorner = Instance.new("UICorner")
+EventsDropdownCorner.CornerRadius = UDim.new(0, 6)
+EventsDropdownCorner.Parent = EventsDropdownBtn
+
+local EventsListFrame = Instance.new("ScrollingFrame")
+EventsListFrame.Name = "EventsList"
+EventsListFrame.AnchorPoint = Vector2.new(0, 1)
+EventsListFrame.Size = UDim2.new(0, 176, 0, 168)
+EventsListFrame.Position = UDim2.new(0, 24, 1, -112)
+EventsListFrame.BackgroundColor3 = Color3.fromRGB(12, 15, 22)
+EventsListFrame.BackgroundTransparency = 0.18
+EventsListFrame.BorderSizePixel = 0
+EventsListFrame.ScrollBarThickness = 3
+EventsListFrame.CanvasSize = UDim2.new(0, 0, 0, #SkyboxOrder * 24)
+EventsListFrame.Visible = false
+EventsListFrame.ZIndex = 18
+EventsListFrame.Parent = ControlsHolder
+
+local EventsListCorner = Instance.new("UICorner")
+EventsListCorner.CornerRadius = UDim.new(0, 6)
+EventsListCorner.Parent = EventsListFrame
+
+local EventsListLayout = Instance.new("UIListLayout")
+EventsListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+EventsListLayout.Padding = UDim.new(0, 0)
+EventsListLayout.Parent = EventsListFrame
+
+local CycleDuration = 960
+local GameMinutes = Lighting.ClockTime * 60
+local TimeLocked = false
+
+local function ApplySkybox(name)
+	local preset = SkyboxPresets[name]
+	if not preset then return end
+	CurrentSkybox = name
+	EventsDropdownBtn.Text = "eventos/+ (" .. name .. ")  ▾"
+	EventsListFrame.Visible = false
+
+	Sky.SkyboxBk = "rbxassetid://" .. tostring(preset.Bk)
+	Sky.SkyboxDn = "rbxassetid://" .. tostring(preset.Dn)
+	Sky.SkyboxFt = "rbxassetid://" .. tostring(preset.Ft)
+	Sky.SkyboxLf = "rbxassetid://" .. tostring(preset.Lf)
+	Sky.SkyboxRt = "rbxassetid://" .. tostring(preset.Rt)
+	Sky.SkyboxUp = "rbxassetid://" .. tostring(preset.Up)
+end
+
+local function ApplyWeather(name)
+	local preset = WeatherPresets[name]
+	if not preset then return end
+	CurrentWeather = name
+	WeatherDropdownBtn.Text = name .. "  ▾"
+	WeatherListFrame.Visible = false
+
+	Lighting.Brightness = preset.Brightness
+	Lighting.ExposureCompensation = preset.Exposure
+	Lighting.ShadowSoftness = preset.ShadowSoftness
+	Lighting.OutdoorAmbient = preset.OutdoorAmbient
+
+	Atmosphere.Density = preset.AtmoDensity
+	Atmosphere.Haze = preset.AtmoHaze
+	Atmosphere.Color = preset.AtmoColor
+	Atmosphere.Decay = preset.AtmoDecay
+
+	ColorCorrection.TintColor = preset.Tint
+	ColorCorrection.Saturation = preset.Saturation
+	ColorCorrection.Contrast = preset.Contrast
+
+	SunRays.Intensity = preset.SunIntensity
+	SunRays.Spread = preset.SunSpread
+
+	RainEmitter.Rate = preset.RainRate
+	SnowEmitter.Rate = preset.SnowRate
+	NostalgicFrame.Visible = preset.GrainActive == true
+
+	if preset.ForceClock then
+		Lighting.ClockTime = preset.ForceClock
+		GameMinutes = preset.ForceClock * 60
+	end
+	if preset.LockClock ~= nil then
+		TimeLocked = preset.LockClock
+		ClockBtn.TextColor3 = TimeLocked and Color3.fromRGB(255, 195, 110) or Color3.fromRGB(255, 255, 255)
+	end
+end
+
+for idx, wName in ipairs(WeatherOrder) do
+	local optBtn = Instance.new("TextButton")
+	optBtn.Name = wName
+	optBtn.Size = UDim2.new(1, 0, 0, 24)
+	optBtn.BackgroundColor3 = Color3.fromRGB(22, 27, 38)
+	optBtn.BackgroundTransparency = 0.25
+	optBtn.BorderSizePixel = 0
+	optBtn.Font = Enum.Font.GothamMedium
+	optBtn.TextSize = 12
+	optBtn.TextColor3 = Color3.fromRGB(240, 244, 250)
+	optBtn.Text = wName
+	optBtn.LayoutOrder = idx
+	optBtn.ZIndex = 16
+	optBtn.Parent = WeatherListFrame
+
+	optBtn.MouseButton1Click:Connect(function()
+		ApplyWeather(wName)
+	end)
+end
+
+for idx, sName in ipairs(SkyboxOrder) do
+	local optBtn = Instance.new("TextButton")
+	optBtn.Name = sName
+	optBtn.Size = UDim2.new(1, 0, 0, 24)
+	optBtn.BackgroundColor3 = Color3.fromRGB(22, 27, 38)
+	optBtn.BackgroundTransparency = 0.25
+	optBtn.BorderSizePixel = 0
+	optBtn.Font = Enum.Font.GothamMedium
+	optBtn.TextSize = 11
+	optBtn.TextColor3 = Color3.fromRGB(240, 244, 250)
+	optBtn.Text = sName
+	optBtn.LayoutOrder = idx
+	optBtn.ZIndex = 19
+	optBtn.Parent = EventsListFrame
+
+	optBtn.MouseButton1Click:Connect(function()
+		ApplySkybox(sName)
+	end)
+end
+
+WeatherDropdownBtn.MouseButton1Click:Connect(function()
+	EventsListFrame.Visible = false
+	WeatherListFrame.Visible = not WeatherListFrame.Visible
+end)
+
+EventsDropdownBtn.MouseButton1Click:Connect(function()
+	WeatherListFrame.Visible = false
+	EventsListFrame.Visible = not EventsListFrame.Visible
+end)
+
+local DrawerOpen = false
+local DraggingDrawer = false
+local ActiveInput = nil
+local DragStartX = 0
+local DrawerTween = nil
+local DRAG_THRESHOLD = 42
+
+local function SetDrawerState(open)
+	DrawerOpen = open
+	if DrawerTween then
+		DrawerTween:Cancel()
+	end
+	if open then
+		ControlsHolder.Visible = true
+		DrawerHandle.Text = "--->"
+		DrawerHandle.Size = UDim2.new(0, 68, 0, 28)
+		DrawerHandle.Position = UDim2.new(0, 206, 1, -24)
+		DrawerTween = TweenService:Create(ControlsHolder, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0, 0, 1, 0)
+		})
+		DrawerTween:Play()
+	else
+		WeatherListFrame.Visible = false
+		EventsListFrame.Visible = false
+		DrawerHandle.Text = ">"
+		DrawerHandle.Size = UDim2.new(0, 34, 0, 28)
+		DrawerHandle.Position = UDim2.new(0, 8, 1, -24)
+		DrawerTween = TweenService:Create(ControlsHolder, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0, -210, 1, 0)
+		})
+		DrawerTween:Play()
+		DrawerTween.Completed:Connect(function(state)
+			if state == Enum.PlaybackState.Completed and not DrawerOpen then
+				ControlsHolder.Visible = false
+			end
+		end)
+	end
+end
+
+DrawerHandle.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		DraggingDrawer = true
+		ActiveInput = input
+		DragStartX = input.Position.X
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if not DraggingDrawer then return end
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		if ActiveInput and input.UserInputType == Enum.UserInputType.Touch and input ~= ActiveInput then
+			return
+		end
+		local deltaX = input.Position.X - DragStartX
+		if DrawerOpen and deltaX <= -DRAG_THRESHOLD then
+			DraggingDrawer = false
+			ActiveInput = nil
+			SetDrawerState(false)
+		elseif (not DrawerOpen) and deltaX >= DRAG_THRESHOLD then
+			DraggingDrawer = false
+			ActiveInput = nil
+			SetDrawerState(true)
+		end
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if not ActiveInput or input == ActiveInput then
+			DraggingDrawer = false
+			ActiveInput = nil
+		end
+	end
+end)
+
+local UnderwaterOverlay = Instance.new("Frame")
+UnderwaterOverlay.Name = "Underwater"
+UnderwaterOverlay.Size = UDim2.new(1, 0, 1, 0)
+UnderwaterOverlay.BackgroundColor3 = Color3.fromRGB(4, 24, 42)
+UnderwaterOverlay.BackgroundTransparency = 1
+UnderwaterOverlay.BorderSizePixel = 0
+UnderwaterOverlay.ZIndex = 2
+UnderwaterOverlay.Parent = ScreenGui
+
+local SunWhiteOverlay = Instance.new("Frame")
+SunWhiteOverlay.Name = "SunWhite"
+SunWhiteOverlay.Size = UDim2.new(1, 0, 1, 0)
+SunWhiteOverlay.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+SunWhiteOverlay.BackgroundTransparency = 1
+SunWhiteOverlay.BorderSizePixel = 0
+SunWhiteOverlay.ZIndex = 5
+SunWhiteOverlay.Parent = ScreenGui
+
+local BloodOverlay = Instance.new("Frame")
+BloodOverlay.Name = "BloodScreen"
+BloodOverlay.Size = UDim2.new(1, 0, 1, 0)
+BloodOverlay.BackgroundColor3 = Color3.fromRGB(165, 0, 0)
+BloodOverlay.BackgroundTransparency = 1
+BloodOverlay.BorderSizePixel = 0
+BloodOverlay.ZIndex = 6
+BloodOverlay.Parent = ScreenGui
+
+ClockBtn.MouseButton1Click:Connect(function()
+	TimeLocked = not TimeLocked
+	if TimeLocked then
+		ClockBtn.TextColor3 = Color3.fromRGB(255, 195, 110)
+	else
+		ClockBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	end
+end)
+
+TimeInput.FocusLost:Connect(function()
+	local raw = TimeInput.Text:gsub("%s+", "")
+	if raw ~= "" then
+		local hStr, mStr = raw:match("^(%d+):(%d+)$")
+		if hStr and mStr then
+			local h = math.clamp(tonumber(hStr) or 0, 0, 23)
+			local m = math.clamp(tonumber(mStr) or 0, 0, 59)
+			local newClock = h + (m / 60)
+			Lighting.ClockTime = newClock
+			GameMinutes = newClock * 60
+		else
+			local num = tonumber(raw)
+			if num then
+				local newClock = num % 24
+				Lighting.ClockTime = newClock
+				GameMinutes = newClock * 60
+			end
+		end
+	end
+	TimeInput.Text = ""
+end)
+
+local function CreateSplash(pos)
+	local p = Instance.new("Part")
+	p.Size = Vector3.new(1, 1, 1)
+	p.Position = pos
+	p.Anchored = true
+	p.CanCollide = false
+	p.Transparency = 1
+	p.Parent = Workspace
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxassetid://241685484"
+	emitter.Color = ColorSequence.new(Color3.fromRGB(220, 245, 255))
+	emitter.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.5)})
+	emitter.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1)})
+	emitter.Lifetime = NumberRange.new(0.4, 0.8)
+	emitter.Speed = NumberRange.new(12, 24)
+	emitter.SpreadAngle = Vector2.new(65, 65)
+	emitter.Acceleration = Vector3.new(0, -45, 0)
+	emitter.Rate = 0
+	emitter.Parent = p
+	emitter:Emit(35)
+
+	local sound = Instance.new("Sound")
+	sound.SoundId = "rbxassetid://9114221580"
+	sound.Volume = 1.2
+	sound.Parent = p
+	sound:Play()
+
+	Debris:AddItem(p, 1.5)
+end
+
+local WasInWater = false
+local SunStareTime = 0
+local HasResetFromSun = false
+local BobbingTick = 0
+local GrainTimer = 0
+
+local ShakeIntensity = 0
+local ShakeDuration = 0
+local ShakeTimer = 0
+local WasAirborne = false
+local PeakFallY = 0
+
+local function TriggerShake(intensity, duration)
+	if intensity > ShakeIntensity or ShakeTimer >= ShakeDuration then
+		ShakeIntensity = intensity
+		ShakeDuration = duration
+		ShakeTimer = 0
+	end
+end
+
+local function IsCameraInWater()
+	if not Terrain then return false end
+	local camPos = Camera.CFrame.Position
+	local minV = camPos - Vector3.new(2, 2, 2)
+	local maxV = camPos + Vector3.new(2, 2, 2)
+	local region = Region3.new(minV, maxV):ExpandToGrid(4)
+	local materials, occupancies = Terrain:ReadVoxels(region, 4)
+	local size = materials.Size
+	for x = 1, size.X do
+		for y = 1, size.Y do
+			for z = 1, size.Z do
+				if materials[x][y][z] == Enum.Material.Water and occupancies[x][y][z] > 0.2 then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function GetWaterDepth(pos)
+	if not Terrain then return 0 end
+	for i = 0, 120, 4 do
+		local checkPos = pos + Vector3.new(0, i, 0)
+		local region = Region3.new(checkPos - Vector3.new(2, 2, 2), checkPos + Vector3.new(2, 2, 2)):ExpandToGrid(4)
+		local mats = Terrain:ReadVoxels(region, 4)
+		local foundWater = false
+		for x = 1, mats.Size.X do
+			for y = 1, mats.Size.Y do
+				for z = 1, mats.Size.Z do
+					if mats[x][y][z] == Enum.Material.Water then
+						foundWater = true
+						break
+					end
+				end
+			end
+		end
+		if not foundWater then
+			return i
+		end
+	end
+	return 120
+end
+
+local function IsHeadOrAccessory(obj)
+	if obj:FindFirstAncestorOfClass("Accessory") then
+		return true
+	end
+	if obj.Name == "Head" then
+		return true
+	end
+	if obj.Parent and obj.Parent.Name == "Head" and (obj:IsA("Decal") or obj:IsA("Texture")) then
+		return true
+	end
+	return false
+end
+
+local function UpdateFirstPersonVisibility(char, isFP)
+	if not char then return end
+	for _, obj in ipairs(char:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			if IsHeadOrAccessory(obj) then
+				obj.LocalTransparencyModifier = isFP and 1 or 0
+			else
+				obj.LocalTransparencyModifier = 0
+			end
+		elseif obj:IsA("Decal") or obj:IsA("Texture") then
+			if obj.Parent and IsHeadOrAccessory(obj.Parent) then
+				obj.LocalTransparencyModifier = isFP and 1 or 0
+			end
+		end
+	end
+end
+
+local function BindCharacterEvents(char)
+	if not char then return end
+	unlockCamera(char)
+	WasAirborne = false
+	local hum = char:WaitForChild("Humanoid", 5)
+	local root = char:WaitForChild("HumanoidRootPart", 5)
+	if hum then
+		hum.Jumping:Connect(function(active)
+			if active then
+				TriggerShake(0.18, 0.22)
+			end
+		end)
+		hum.StateChanged:Connect(function(_, newState)
+			if newState == Enum.HumanoidStateType.Freefall or newState == Enum.HumanoidStateType.Jumping then
+				if not WasAirborne and root then
+					WasAirborne = true
+					PeakFallY = root.Position.Y
+				end
+			elseif newState == Enum.HumanoidStateType.Landed then
+				if WasAirborne and root then
+					local fallHeight = PeakFallY - root.Position.Y
+					if fallHeight > 14 then
+						local power = math.clamp((fallHeight - 10) / 38, 0.35, 1.45)
+						TriggerShake(power, math.clamp(0.28 + power * 0.25, 0.3, 0.65))
+					end
+				end
+				WasAirborne = false
+			end
+		end)
+	end
+end
+
+if LocalPlayer.Character then
+	BindCharacterEvents(LocalPlayer.Character)
+end
+LocalPlayer.CharacterAdded:Connect(function(char)
+	HasResetFromSun = false
+	SunStareTime = 0
+	SunWhiteOverlay.BackgroundTransparency = 1
+	BloodOverlay.BackgroundTransparency = 1
+	unlockCamera(char)
+	task.wait(0.2)
+	BindCharacterEvents(char)
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	if LocalPlayer.CameraMode ~= Enum.CameraMode.Classic then
+		LocalPlayer.CameraMode = Enum.CameraMode.Classic
+	end
+	if LocalPlayer.CameraMaxZoomDistance ~= targetMaxZoom then
+		LocalPlayer.CameraMaxZoomDistance = targetMaxZoom
+	end
+	if LocalPlayer.CameraMinZoomDistance > 0.5 then
+		LocalPlayer.CameraMinZoomDistance = 0.5
+	end
+	if Camera and Camera.CameraType == Enum.CameraType.Scriptable then
+		Camera.CameraType = Enum.CameraType.Custom
+	end
+
+	if Camera then
+		WeatherAnchor.Position = Camera.CFrame.Position + Vector3.new(0, 28, 0)
+	end
+
+	if NostalgicFrame.Visible then
+		GrainTimer = GrainTimer + dt
+		if GrainTimer >= 0.05 then
+			GrainTimer = 0
+			for _, dot in ipairs(GrainDots) do
+				dot.Position = UDim2.new(rng:NextNumber(0, 1), 0, rng:NextNumber(0, 1), 0)
+				dot.BackgroundTransparency = rng:NextNumber(0.62, 0.90)
+			end
+		end
+	end
+
+	if not TimeLocked then
+		local minutesPerSec = 1440 / CycleDuration
+		GameMinutes = (GameMinutes + minutesPerSec * dt) % 1440
+		Lighting.ClockTime = GameMinutes / 60
+	else
+		GameMinutes = Lighting.ClockTime * 60
+	end
+
+	local hrs = math.floor(Lighting.ClockTime)
+	local mins = math.floor((Lighting.ClockTime - hrs) * 60)
+	ClockBtn.Text = TimeLocked and string.format("%02d:%02d •", hrs, mins) or string.format("%02d:%02d", hrs, mins)
+
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+
+	if hum and root then
+		if WasAirborne and root.Position.Y > PeakFallY then
+			PeakFallY = root.Position.Y
+		end
+
+		local inWaterState = hum:GetState() == Enum.HumanoidStateType.Swimming
+		if inWaterState and not WasInWater then
+			CreateSplash(root.Position)
+		end
+		WasInWater = inWaterState
+
+		local isFirstPerson = (Camera.Focus.Position - Camera.CFrame.Position).Magnitude < 1.6
+		if isFirstPerson then
+			hum.CameraOffset = Vector3.new(0, 0, -0.5)
+		else
+			hum.CameraOffset = Vector3.new(0, 0, 0)
+		end
+		UpdateFirstPersonVisibility(char, isFirstPerson)
+
+		local speed = root.AssemblyLinearVelocity.Magnitude
+		if speed > 1.5 and hum.FloorMaterial ~= Enum.Material.Air then
+			BobbingTick = BobbingTick + dt * (speed * 0.65)
+			local bobX = math.cos(BobbingTick * 0.5) * 0.06
+			local bobY = math.abs(math.sin(BobbingTick)) * 0.08
+			local roll = math.cos(BobbingTick * 0.5) * 0.012
+			Camera.CFrame = Camera.CFrame * CFrame.new(bobX, bobY, 0) * CFrame.Angles(0, 0, roll)
+		else
+			BobbingTick = 0
+		end
+	end
+
+	if ShakeTimer < ShakeDuration and ShakeIntensity > 0 then
+		ShakeTimer = ShakeTimer + dt
+		local progress = 1 - math.clamp(ShakeTimer / ShakeDuration, 0, 1)
+		local currentPower = ShakeIntensity * (progress * progress)
+		local sx = (math.random() * 2 - 1) * currentPower * 0.45
+		local sy = (math.random() * 2 - 1) * currentPower * 0.45
+		local sRotZ = (math.random() * 2 - 1) * currentPower * 0.045
+		local sRotX = (math.random() * 2 - 1) * currentPower * 0.03
+		Camera.CFrame = Camera.CFrame * CFrame.new(sx, sy, 0) * CFrame.Angles(sRotX, 0, sRotZ)
+	else
+		ShakeIntensity = 0
+	end
+
+	local camSubmerged = IsCameraInWater()
+	if camSubmerged then
+		local depth = GetWaterDepth(Camera.CFrame.Position)
+		local darkness = math.clamp(depth / 75, 0.42, 0.94)
+		UnderwaterOverlay.BackgroundTransparency = 1 - darkness
+		UnderwaterOverlay.BackgroundColor3 = Color3.fromRGB(
+			math.floor(6 * (1 - darkness * 0.8)),
+			math.floor(32 * (1 - darkness * 0.85)),
+			math.floor(55 * (1 - darkness * 0.75))
+		)
+		DepthOfField.FarIntensity = 0.88
+		DepthOfField.InFocusRadius = 10
+		SunRays.Intensity = 0.48
+		SunRays.Spread = 0.9
+	else
+		UnderwaterOverlay.BackgroundTransparency = math.clamp(UnderwaterOverlay.BackgroundTransparency + dt * 4, 0, 1)
+		DepthOfField.FarIntensity = 0.14
+		DepthOfField.InFocusRadius = 42
+	end
+
+	local sunDir = Lighting:GetSunDirection()
+	local camLook = Camera.CFrame.LookVector
+	local dot = camLook:Dot(sunDir)
+	local isDayTime = Lighting.ClockTime > 6 and Lighting.ClockTime < 18
+
+	local sunBlocked = false
+	if dot > 0.92 and isDayTime then
+		local rayParams = RaycastParams.new()
+		rayParams.FilterType = Enum.RaycastFilterType.Exclude
+		if char then
+			rayParams.FilterDescendantsInstances = {char}
+		end
+		local result = Workspace:Raycast(Camera.CFrame.Position, sunDir * 1000, rayParams)
+		if result then
+			sunBlocked = true
+		end
+	end
+
+	if dot > 0.92 and isDayTime and not sunBlocked then
+		SunStareTime = SunStareTime + dt
+		local whiteAlpha = math.clamp(SunStareTime / 4.5, 0, 0.92)
+		SunWhiteOverlay.BackgroundTransparency = 1 - whiteAlpha
+
+		if SunStareTime > 4.5 then
+			local bloodProgress = math.clamp((SunStareTime - 4.5) / 3.5, 0, 1)
+			BloodOverlay.BackgroundTransparency = 1 - bloodProgress
+			SunWhiteOverlay.BackgroundTransparency = 1 - (0.92 * (1 - bloodProgress))
+		end
+
+		if SunStareTime >= 8 and not HasResetFromSun then
+			HasResetFromSun = true
+			if hum then
+				hum.Health = 0
+			end
+		end
+	else
+		SunStareTime = math.max(0, SunStareTime - dt * 2.5)
+		SunWhiteOverlay.BackgroundTransparency = math.clamp(SunWhiteOverlay.BackgroundTransparency + dt * 1.8, 0, 1)
+		BloodOverlay.BackgroundTransparency = math.clamp(BloodOverlay.BackgroundTransparency + dt * 1.5, 0, 1)
+	end
+end)
