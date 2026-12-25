@@ -1,3 +1,73 @@
+
+-- Mantém a tradução fora do escopo grande de CreateWindow para evitar
+-- o limite de registradores locais do compilador Luau.
+local function SetupAutoTranslation(player, window, screenGui)
+    local localizationService = game:GetService("LocalizationService")
+    local locale = "en-us"
+
+    pcall(function()
+        locale = player.LocaleId
+    end)
+
+    if type(locale) ~= "string" or locale == "" then
+        pcall(function()
+            locale = localizationService.RobloxLocaleId
+        end)
+    end
+
+    locale = string.lower(tostring(locale or "en-us"))
+    window.LocaleId = locale
+    window.Language = string.sub(locale, 1, 2)
+    window.LanguageName = locale
+
+    local translator
+    pcall(function()
+        translator = localizationService:GetTranslatorForPlayerAsync(player)
+    end)
+
+    local translatedTexts = {}
+
+    local function translateObject(object)
+        if not translator or not object or not object.Parent then
+            return
+        end
+
+        if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then
+            return
+        end
+
+        local originalText = object.Text
+        if type(originalText) ~= "string" or originalText == "" or translatedTexts[originalText] then
+            return
+        end
+
+        local ok, result = pcall(function()
+            return translator:Translate(object, originalText)
+        end)
+
+        if ok and type(result) == "string" and result ~= "" then
+            translatedTexts[originalText] = result
+            object.Text = result
+        end
+    end
+
+    task.defer(function()
+        if not screenGui or not screenGui.Parent then
+            return
+        end
+
+        for _, object in ipairs(screenGui:GetDescendants()) do
+            translateObject(object)
+        end
+
+        screenGui.DescendantAdded:Connect(function(object)
+            task.defer(function()
+                translateObject(object)
+            end)
+        end)
+    end)
+end
+
 local LZNLib = {}
 
 local CoreGui = game:GetService("CoreGui")
@@ -6123,47 +6193,7 @@ end
     SetLZNShadersEnabled(false)
 
     
-    -- Isola a tradução automática em uma função própria para não consumir
-    -- registradores locais do escopo principal da library.
-    (function()
-        local LocalizationService = game:GetService("LocalizationService")
-        local locale = "en-us"
-        pcall(function() locale = Player.LocaleId end)
-        if type(locale) ~= "string" or locale == "" then
-            pcall(function() locale = LocalizationService.RobloxLocaleId end)
-        end
-        locale = string.lower(tostring(locale or "en-us"))
-        Window.LocaleId = locale
-        Window.Language = string.sub(locale, 1, 2)
-        Window.LanguageName = locale
-
-        local autoTranslator
-        pcall(function()
-            autoTranslator = LocalizationService:GetTranslatorForPlayerAsync(Player)
-        end)
-        local translated = {}
-        local function AutoTranslateObject(object)
-            if not autoTranslator or not object or not object.Parent then return end
-            if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then return end
-            local original = object.Text
-            if type(original) ~= "string" or original == "" or translated[original] then return end
-            local ok, result = pcall(function()
-                return autoTranslator:Translate(object, original)
-            end)
-            if ok and type(result) == "string" and result ~= "" then
-                translated[original] = result
-                object.Text = result
-            end
-        end
-        task.defer(function()
-            for _, object in ipairs(ScreenGui:GetDescendants()) do
-                AutoTranslateObject(object)
-            end
-            ScreenGui.DescendantAdded:Connect(function(object)
-                task.defer(function() AutoTranslateObject(object) end)
-            end)
-        end)
-    end)()
+    SetupAutoTranslation(Player, Window, ScreenGui)
 
     
     
