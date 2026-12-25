@@ -411,6 +411,10 @@ function LZNLib:CreateWindow(options)
     if oldBlur then
         oldBlur:Destroy()
     end
+    local oldBackgroundBlur = Lighting:FindFirstChild(hubName .. "_BackgroundBlur")
+    if oldBackgroundBlur then
+        oldBackgroundBlur:Destroy()
+    end
 
     local Window = {}
 
@@ -535,6 +539,12 @@ function LZNLib:CreateWindow(options)
     MainFrame.ClipsDescendants = false
     MainFrame.ZIndex = 20
     MainFrame.Parent = ScreenGui
+
+    -- Blur do cenário atrás do Hub (o Hub permanece nítido por estar em uma camada de UI superior).
+    local BackgroundBlur = Instance.new("BlurEffect")
+    BackgroundBlur.Name = hubName .. "_BackgroundBlur"
+    BackgroundBlur.Size = options.BackgroundBlurSize or 16
+    BackgroundBlur.Parent = Lighting
 
     local HubBackground = Instance.new("ImageLabel")
     HubBackground.Name = "HubBackground"
@@ -1157,29 +1167,6 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-    -- Desfoque do cenário atrás do hub (sem desfocar a interface do próprio hub).
-    local HubBackgroundBlur = nil
-
-    local function EnsureHubBackgroundBlur()
-        if not HubBackgroundBlur or not HubBackgroundBlur.Parent then
-            HubBackgroundBlur = Instance.new("BlurEffect")
-            HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
-            HubBackgroundBlur.Size = 0
-            HubBackgroundBlur.Parent = Lighting
-        end
-        HubBackgroundBlur.Enabled = true
-        return HubBackgroundBlur
-    end
-
-    local function SetHubBackgroundBlur(enabled)
-        local blur = EnsureHubBackgroundBlur()
-        TweenService:Create(
-            blur,
-            TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            { Size = enabled and 22 or 0 }
-        ):Play()
-    end
-
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1265,7 +1252,6 @@ function LZNLib:CreateWindow(options)
 
     local HubOpen = true
     local IsAnimatingHub = false
-    SetHubBackgroundBlur(true)
 
     ToggleHubBtn.MouseButton1Click:Connect(function()
         if IsAnimatingHub then return end
@@ -1275,7 +1261,6 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
-            SetHubBackgroundBlur(true)
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1285,7 +1270,6 @@ function LZNLib:CreateWindow(options)
                 IsAnimatingHub = false
             end)
         else
-            SetHubBackgroundBlur(false)
             CloseAllColorPickers()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
@@ -1362,9 +1346,6 @@ function LZNLib:CreateWindow(options)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
-        end
-        if HubBackgroundBlur then
-            pcall(function() HubBackgroundBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
@@ -5729,48 +5710,380 @@ function LZNLib:CreateWindow(options)
     end
 
     
-    local LZN_SHADER_URL = "https://raw.githubusercontent.com/Iam-LZN/Lezin-idk/refs/heads/main/(Reworked!)%20LZN%20Shaders%20By%20Lezin"
+    local LZN_SHADER_SOURCE = [=[local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Terrain = workspace:FindFirstChildOfClass("Terrain")
+
+local PREFIX = "LZNRTX_"
+
+local Config = {
+    Preset = "ULTRA",
+    Enabled = true,
+    Adaptive = true,
+    Water = true,
+    RealisticLighting = true,
+    Shadows = true,
+    Bloom = true,
+    SunRays = true,
+    ColorGrading = true,
+    DepthOfField = false,
+    DayToNightSeconds = 480,
+    ShowClock = true,
+    LockedSaturation = 0.36
+}
+
+local Presets = {
+    ULTRA = {
+        Bloom = 0.27,
+        SunRays = 0.17,
+        Contrast = 0.18,
+        Shadow = 0.18,
+        Saturation = 0.36
+    },
+    HIGH = {
+        Bloom = 0.21,
+        SunRays = 0.12,
+        Contrast = 0.13,
+        Shadow = 0.32,
+        Saturation = 0.30
+    },
+    MEDIUM = {
+        Bloom = 0.12,
+        SunRays = 0.07,
+        Contrast = 0.09,
+        Shadow = 0.48,
+        Saturation = 0.24
+    },
+    LOW = {
+        Bloom = 0.06,
+        SunRays = 0.025,
+        Contrast = 0.05,
+        Shadow = 0.72,
+        Saturation = 0.16
+    }
+}
+
+local Original = {
+    GlobalShadows = Lighting.GlobalShadows,
+    ShadowSoftness = Lighting.ShadowSoftness,
+    EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
+    EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
+    ClockTime = Lighting.ClockTime,
+    Brightness = Lighting.Brightness,
+    ExposureCompensation = Lighting.ExposureCompensation
+}
+
+local WaterOriginal = {}
+
+if Terrain then
+    pcall(function()
+        WaterOriginal.WaterColor = Terrain.WaterColor
+        WaterOriginal.WaterTransparency = Terrain.WaterTransparency
+        WaterOriginal.WaterReflectance = Terrain.WaterReflectance
+        WaterOriginal.WaterWaveSize = Terrain.WaterWaveSize
+        WaterOriginal.WaterWaveSpeed = Terrain.WaterWaveSpeed
+    end)
+end
+
+for _, obj in ipairs(Lighting:GetChildren()) do
+    if obj.Name:sub(1, #PREFIX) == PREFIX then
+        obj:Destroy()
+    end
+end
+
+local function CreateEffect(class, name)
+    local obj = Instance.new(class)
+    obj.Name = PREFIX .. name
+    obj.Parent = Lighting
+    return obj
+end
+
+local Effects = {
+    Bloom = CreateEffect("BloomEffect", "Bloom"),
+    Color = CreateEffect("ColorCorrectionEffect", "Color"),
+    Rays = CreateEffect("SunRaysEffect", "Rays"),
+    DOF = CreateEffect("DepthOfFieldEffect", "DOF"),
+    Atmosphere = CreateEffect("Atmosphere", "Atmosphere")
+}
+
+local function SafeSet(object, property, value)
+    pcall(function()
+        object[property] = value
+    end)
+end
+
+local function ConfigurePipeline()
+    SafeSet(Lighting, "LightingStyle", Enum.LightingStyle.Realistic)
+    SafeSet(Lighting, "Technology", Enum.Technology.Future)
+    SafeSet(Lighting, "PrioritizeLightingQuality", true)
+    SafeSet(Lighting, "GlobalShadows", true)
+    SafeSet(Effects.Atmosphere, "Density", 0.28)
+    SafeSet(Effects.Atmosphere, "Offset", 0.25)
+    SafeSet(Effects.Atmosphere, "Glare", 0.12)
+    SafeSet(Effects.Atmosphere, "Haze", 0.45)
+end
+
+ConfigurePipeline()
+
+local localPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+for _, gui in ipairs(playerGui:GetChildren()) do
+    if gui.Name == PREFIX .. "ClockHud" then
+        gui:Destroy()
+    end
+end
+
+local clockLabel = nil
+
+if Config.ShowClock then
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = PREFIX .. "ClockHud"
+    screenGui.ResetOnSpawn = false
+    screenGui.IgnoreGuiInset = false
+    screenGui.DisplayOrder = 50
+    screenGui.Parent = playerGui
+
+    local label = Instance.new("TextLabel")
+    label.Name = PREFIX .. "ClockText"
+    label.AnchorPoint = Vector2.new(0, 0)
+    label.Position = UDim2.new(0, 14, 0, 255)
+    label.Size = UDim2.new(0, 130, 0, 28)
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 18
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextYAlignment = Enum.TextYAlignment.Center
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextStrokeTransparency = 0.25
+    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    label.Text = "08:00"
+    label.Parent = screenGui
+
+    clockLabel = label
+end
+
+local currentFPS = 60
+local qualityMultiplier = 1
+local enabled = Config.Enabled
+
+local function GetTimePhaseColor(clockTime)
+    local white = Color3.fromRGB(255, 255, 255)
+    local orange = Color3.fromRGB(255, 130, 20)
+    local deepPurple = Color3.fromRGB(115, 0, 225)
+
+    if clockTime >= 6 and clockTime < 15.5 then
+        return white
+    elseif clockTime >= 15.5 and clockTime < 18.5 then
+        local t = (clockTime - 15.5) / 3
+        return white:Lerp(orange, t)
+    elseif clockTime >= 18.5 and clockTime < 20.2 then
+        local t = (clockTime - 18.5) / 1.7
+        return orange:Lerp(deepPurple, t)
+    elseif clockTime >= 20.2 or clockTime < 5 then
+        return deepPurple
+    else
+        local t = (clockTime - 5) / 1
+        return deepPurple:Lerp(white, t)
+    end
+end
+
+local function FormatClock(clockTime)
+    local totalMinutes = math.floor((clockTime % 24) * 60)
+    local hours = math.floor(totalMinutes / 60) % 24
+    local minutes = totalMinutes % 60
+    return string.format("%02d:%02d", hours, minutes)
+end
+
+local function ApplySaturationOnly()
+    if not Effects.Color then
+        return
+    end
+    Effects.Color.Enabled = enabled and Config.ColorGrading
+    if enabled and Config.ColorGrading then
+        Effects.Color.Saturation = Config.LockedSaturation
+    else
+        Effects.Color.Saturation = 0
+    end
+end
+
+local function ApplyShader()
+    local P = Presets[Config.Preset] or Presets.ULTRA
+    local multiplier = enabled and qualityMultiplier or 0
+
+    ConfigurePipeline()
+
+    SafeSet(Lighting, "GlobalShadows", enabled and Config.Shadows or Original.GlobalShadows)
+    SafeSet(Lighting, "ShadowSoftness", enabled and P.Shadow or Original.ShadowSoftness)
+    SafeSet(Lighting, "EnvironmentDiffuseScale", enabled and 1.15 or Original.EnvironmentDiffuseScale)
+    SafeSet(Lighting, "EnvironmentSpecularScale", enabled and 1.25 or Original.EnvironmentSpecularScale)
+
+    Effects.Bloom.Enabled = enabled and Config.Bloom
+    Effects.Bloom.Intensity = P.Bloom * multiplier
+    Effects.Bloom.Size = 37
+    Effects.Bloom.Threshold = 1.06
+
+    Effects.Color.Enabled = enabled and Config.ColorGrading
+    Effects.Color.Brightness = 0.01 * multiplier
+    Effects.Color.Contrast = P.Contrast * multiplier
+    Effects.Color.Saturation = enabled and Config.LockedSaturation or 0
+    Effects.Color.TintColor = Color3.fromRGB(255, 251, 244)
+
+    Effects.Rays.Enabled = enabled and Config.SunRays
+    Effects.Rays.Intensity = P.SunRays * multiplier
+    Effects.Rays.Spread = 0.85
+
+    Effects.DOF.Enabled = enabled and Config.DepthOfField
+    Effects.DOF.FarIntensity = 0.12
+    Effects.DOF.NearIntensity = 0.04
+    Effects.DOF.FocusDistance = 35
+    Effects.DOF.InFocusRadius = 25
+
+    if Terrain and Config.Water then
+        if enabled then
+            SafeSet(Terrain, "WaterColor", Color3.fromRGB(24, 128, 168))
+            SafeSet(Terrain, "WaterTransparency", 0.16)
+            SafeSet(Terrain, "WaterReflectance", 0.55)
+            SafeSet(Terrain, "WaterWaveSize", 0.16)
+            SafeSet(Terrain, "WaterWaveSpeed", 11)
+        else
+            for property, value in pairs(WaterOriginal) do
+                SafeSet(Terrain, property, value)
+            end
+        end
+    end
+end
+
+ApplyShader()
+
+_G.LZNShadersSetEnabled = function(value)
+    enabled = value == true
+    ApplyShader()
+    if not enabled then
+        SafeSet(Lighting, "ClockTime", Original.ClockTime)
+        SafeSet(Lighting, "Brightness", Original.Brightness)
+    end
+end
+
+Effects.Color:GetPropertyChangedSignal("Saturation"):Connect(function()
+    if enabled and Config.ColorGrading and Effects.Color.Saturation ~= Config.LockedSaturation then
+        Effects.Color.Saturation = Config.LockedSaturation
+    end
+end)
+
+local cyclePhase = "DAY_TO_NIGHT"
+local cycleElapsed = 0
+local currentClockTime = 9.0
+local fullCycleDuration = Config.DayToNightSeconds * 2
+
+local frameCount = 0
+local elapsed = 0
+local adaptiveTimer = 0
+
+local lznShaderConnection = RunService.RenderStepped:Connect(function(dt)
+    frameCount += 1
+    elapsed += dt
+    adaptiveTimer += dt
+
+    if enabled then
+        if cyclePhase == "DAY_TO_NIGHT" then
+            cycleElapsed += dt
+            local progress = math.clamp(cycleElapsed / Config.DayToNightSeconds, 0, 1)
+            currentClockTime = 9 + (progress * 12)
+            if progress >= 1 then
+                cyclePhase = "CONTINUOUS"
+                cycleElapsed = 0
+            end
+        else
+            cycleElapsed += dt
+            local progress = (cycleElapsed % fullCycleDuration) / fullCycleDuration
+            currentClockTime = (21 + (progress * 24)) % 24
+        end
+
+        SafeSet(Lighting, "ClockTime", currentClockTime)
+
+        local isNight = (currentClockTime >= 19.5 or currentClockTime < 5.5)
+        local targetBrightness = isNight and 0.65 or (currentClockTime >= 16 and 1.85 or 2.6)
+        SafeSet(Lighting, "Brightness", targetBrightness * math.max(0.4, qualityMultiplier))
+
+        ApplySaturationOnly()
+
+        if clockLabel then
+            clockLabel.Text = FormatClock(currentClockTime)
+            clockLabel.TextColor3 = GetTimePhaseColor(currentClockTime)
+        end
+    end
+
+    if elapsed >= 1 then
+        currentFPS = math.floor(frameCount / elapsed)
+        frameCount = 0
+        elapsed = 0
+    end
+
+    if Config.Adaptive and adaptiveTimer >= 3 then
+        adaptiveTimer = 0
+
+        if currentFPS < 25 then
+            qualityMultiplier = math.max(0.35, qualityMultiplier - 0.2)
+        elseif currentFPS < 35 then
+            qualityMultiplier = math.max(0.55, qualityMultiplier - 0.1)
+        elseif currentFPS > 50 then
+            qualityMultiplier = math.min(1, qualityMultiplier + 0.1)
+        end
+
+        ApplyShader()
+    end
+end)
+
+_G.LZNShadersCleanup = function()
+    if lznShaderConnection then pcall(function() lznShaderConnection:Disconnect() end) end
+    for _, obj in ipairs(Lighting:GetChildren()) do
+        if obj.Name:sub(1, #PREFIX) == PREFIX then
+            obj:Destroy()
+        end
+    end
+
+    for _, gui in ipairs(playerGui:GetChildren()) do
+        if gui.Name == PREFIX .. "ClockHud" then
+            gui:Destroy()
+        end
+    end
+
+    for property, value in pairs(Original) do
+        SafeSet(Lighting, property, value)
+    end
+
+    if Terrain then
+        for property, value in pairs(WaterOriginal) do
+            SafeSet(Terrain, property, value)
+        end
+    end
+end
+]=]
     local shaderToggle = nil
     local function SetLZNShadersEnabled(state)
         if state then
-            local compiler = loadstring or (type(getgenv) == "function" and getgenv().loadstring)
-            if type(compiler) ~= "function" then
-                warn("[LZN Library] Este executor não oferece loadstring; LZN shaders não pôde iniciar.")
-                return false
+            if type(_G.LZNShadersSetEnabled) == "function" then
+                pcall(_G.LZNShadersSetEnabled, true)
+            else
+                local compiler = loadstring or (type(getgenv) == "function" and getgenv().loadstring)
+                if type(compiler) ~= "function" then
+                    warn("[LZN Library] Este executor não oferece loadstring; LZN shaders não pôde iniciar.")
+                    return false
+                end
+                local ok, chunk = pcall(compiler, LZN_SHADER_SOURCE)
+                if not ok or type(chunk) ~= "function" then
+                    warn("[LZN Library] Erro ao compilar shaders: " .. tostring(chunk))
+                    return false
+                end
+                local ran, err = pcall(chunk)
+                if not ran then warn("[LZN Library] Erro ao iniciar shaders: " .. tostring(err)); return false end
             end
-
-            local source
-            local okFetch, fetchErr = pcall(function()
-                source = game:HttpGet(LZN_SHADER_URL)
-            end)
-            if not okFetch or type(source) ~= "string" or source == "" then
-                warn("[LZN Library] Não foi possível baixar LZN Shaders: " .. tostring(fetchErr))
-                return false
-            end
-
-            local okCompile, chunk = pcall(compiler, source)
-            if not okCompile or type(chunk) ~= "function" then
-                warn("[LZN Library] Erro ao compilar LZN Shaders: " .. tostring(chunk))
-                return false
-            end
-
-            local okRun, runErr = pcall(chunk)
-            if not okRun then
-                warn("[LZN Library] Erro ao iniciar LZN Shaders: " .. tostring(runErr))
-                SetHubBackgroundBlur(HubOpen)
-                return false
-            end
-
-            -- O shader remoto remove todos os PostEffects do Lighting ao iniciar.
-            -- Recria o blur da Library depois dessa limpeza.
-            SetHubBackgroundBlur(HubOpen)
         else
-            if type(_G.LZNShadersCleanup) == "function" then
-                pcall(_G.LZNShadersCleanup)
-            end
+            if type(_G.LZNShadersCleanup) == "function" then pcall(_G.LZNShadersCleanup) end
             _G.LZNShadersSetEnabled = nil
             _G.LZNShadersCleanup = nil
-            SetHubBackgroundBlur(HubOpen)
         end
         return true
     end
@@ -5788,7 +6101,8 @@ function LZNLib:CreateWindow(options)
     ActiveContainer = previousContainer
     SetLZNShadersEnabled(false)
 
-        local LocalizationService = game:GetService("LocalizationService")
+    
+    local LocalizationService = game:GetService("LocalizationService")
     local locale = "en-us"
     pcall(function() locale = Player.LocaleId end)
     if type(locale) ~= "string" or locale == "" then
