@@ -411,9 +411,10 @@ function LZNLib:CreateWindow(options)
     if oldBlur then
         oldBlur:Destroy()
     end
-    local oldBackgroundBlur = Lighting:FindFirstChild(hubName .. "_BackgroundBlur")
-    if oldBackgroundBlur then
-        oldBackgroundBlur:Destroy()
+
+    local oldHubBlur = Lighting:FindFirstChild(hubName .. "_HubBackgroundBlur")
+    if oldHubBlur then
+        oldHubBlur:Destroy()
     end
 
     local Window = {}
@@ -539,12 +540,6 @@ function LZNLib:CreateWindow(options)
     MainFrame.ClipsDescendants = false
     MainFrame.ZIndex = 20
     MainFrame.Parent = ScreenGui
-
-    -- Blur do cenário atrás do Hub (o Hub permanece nítido por estar em uma camada de UI superior).
-    local BackgroundBlur = Instance.new("BlurEffect")
-    BackgroundBlur.Name = hubName .. "_BackgroundBlur"
-    BackgroundBlur.Size = options.BackgroundBlurSize or 16
-    BackgroundBlur.Parent = Lighting
 
     local HubBackground = Instance.new("ImageLabel")
     HubBackground.Name = "HubBackground"
@@ -1167,6 +1162,20 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
+    local HubBackgroundBlur = Instance.new("BlurEffect")
+    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
+    HubBackgroundBlur.Size = 0
+    HubBackgroundBlur.Parent = Lighting
+
+    local function SetHubBackgroundBlur(enabled)
+        local targetSize = enabled and 14 or 0
+        TweenService:Create(
+            HubBackgroundBlur,
+            TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {Size = targetSize}
+        ):Play()
+    end
+
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1252,6 +1261,7 @@ function LZNLib:CreateWindow(options)
 
     local HubOpen = true
     local IsAnimatingHub = false
+    SetHubBackgroundBlur(true)
 
     ToggleHubBtn.MouseButton1Click:Connect(function()
         if IsAnimatingHub then return end
@@ -1261,6 +1271,7 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
+            SetHubBackgroundBlur(true)
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1270,6 +1281,7 @@ function LZNLib:CreateWindow(options)
                 IsAnimatingHub = false
             end)
         else
+            SetHubBackgroundBlur(false)
             CloseAllColorPickers()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
@@ -1346,6 +1358,9 @@ function LZNLib:CreateWindow(options)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
+        end
+        if HubBackgroundBlur then
+            pcall(function() HubBackgroundBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
@@ -3380,8 +3395,14 @@ function LZNLib:CreateWindow(options)
     ThemeManager:Register("Crimson", {Accent = Color3.fromRGB(255, 65, 90), Background = Color3.fromRGB(20, 8, 13)})
     Window.ThemeManager = ThemeManager
     Window.UIManager = {
-        SetVisible = function(_, value) MainFrame.Visible = value == true end,
-        Toggle = function() MainFrame.Visible = not MainFrame.Visible end,
+        SetVisible = function(_, value)
+            MainFrame.Visible = value == true
+            SetHubBackgroundBlur(value == true)
+        end,
+        Toggle = function()
+            MainFrame.Visible = not MainFrame.Visible
+            SetHubBackgroundBlur(MainFrame.Visible)
+        end,
         SetSize = function(_, size) if typeof(size) == "UDim2" then MainFrame.Size = size end end,
         SetPosition = function(_, position) if typeof(position) == "UDim2" then MainFrame.Position = position end end
     }
@@ -6136,6 +6157,7 @@ end
     
         if false then
         MainFrame.Visible = false
+        SetHubBackgroundBlur(false)
         ToggleHubBtn.Visible = false
         task.spawn(function()
             HubOpen = true
@@ -6298,6 +6320,7 @@ end
             if overlay and overlay.Parent then overlay:Destroy() end
             if ScreenGui and ScreenGui.Parent then
                 MainFrame.Visible = true
+                SetHubBackgroundBlur(true)
                 ToggleHubBtn.Visible = true
                 HubOpen = true
                 HubScale.Scale = 0.72
@@ -6310,6 +6333,7 @@ end
 
     else
         MainFrame.Visible = true
+        SetHubBackgroundBlur(true)
         ToggleHubBtn.Visible = true
         HubOpen = true
     end
