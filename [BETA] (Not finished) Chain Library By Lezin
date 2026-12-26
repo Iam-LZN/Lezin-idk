@@ -68,6 +68,36 @@ local function SetupAutoTranslation(player, window, screenGui)
     end)
 end
 
+
+local CHAIN_BORDER_COLORS = {
+    Color3.fromRGB(255, 132, 32),  -- laranja
+    Color3.fromRGB(75, 190, 92),   -- verde
+    Color3.fromRGB(235, 48, 58),   -- vermelho
+    Color3.fromRGB(190, 78, 82),   -- vermelho suave
+    Color3.fromRGB(255, 105, 180), -- rosa
+    Color3.fromRGB(145, 80, 220),  -- roxo
+    Color3.fromRGB(18, 18, 22)     -- preto
+}
+
+local function AnimateChainBorder(stroke)
+    if not stroke then return end
+    task.spawn(function()
+        local index = 1
+        while stroke.Parent do
+            local nextIndex = (index % #CHAIN_BORDER_COLORS) + 1
+            pcall(function()
+                game:GetService("TweenService"):Create(
+                    stroke,
+                    TweenInfo.new(0.72, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+                    {Color = CHAIN_BORDER_COLORS[nextIndex]}
+                ):Play()
+            end)
+            index = nextIndex
+            task.wait(0.72)
+        end
+    end)
+end
+
 local LZNLib = {}
 
 local CoreGui = game:GetService("CoreGui")
@@ -397,6 +427,62 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
             "About updates • EN 🇺🇸",
             "I'm a solo developer:< updates may take some time, but I'll update it as soon as I can!:3"
         )
+        ownerTab:AddDivider()
+        ownerTab:AddParagraph("Exemplo de uso • CHAIN", "Copie este exemplo para testar as dropdowns CHAIN em uma aba da sua library.")
+        local chainExample = [=[
+local PlayerTab = Window:CreateTab("Player", "user")
+
+PlayerTab:add1CHAIN({
+    Text = "Grade CHAIN",
+    Options = {"Opção 1", "Opção 2", "Opção 3"},
+    Columns = 3,
+    Callback = function(value)
+        print("Selecionado:", value)
+    end
+})
+
+PlayerTab:add1CHAINmultiSelect({
+    Text = "Grade múltipla CHAIN",
+    Options = {"A", "B", "C"},
+    Columns = 3,
+    Callback = function(values)
+        print("Selecionados:", table.concat(values, ", "))
+    end
+})
+
+PlayerTab:AddCHAINDP({
+    Text = "Dropdown CHAIN",
+    Options = {"Um", "Dois", "Três"},
+    Callback = function(value)
+        print(value)
+    end
+})
+
+PlayerTab:addCHAINmultiSelect({
+    Text = "MultiSelect CHAIN",
+    Options = {"Um", "Dois", "Três"},
+    Callback = function(values)
+        print(table.concat(values, ", "))
+    end
+})
+]=]
+        ownerTab:AddButton({
+            Text = "Copiar exemplo CHAIN",
+            Icon = "copy",
+            Callback = function()
+                local copier = setclipboard or toclipboard
+                if type(copier) == "function" then
+                    local ok = pcall(copier, chainExample)
+                    if ok then
+                        Window:NotifyAction("CHAIN", "Exemplo copiado!", "success")
+                    else
+                        Window:NotifyAction("CHAIN", "Não foi possível copiar neste executor.", "warning")
+                    end
+                else
+                    Window:NotifyAction("CHAIN", "Este executor não oferece função de copiar texto.", "warning")
+                end
+            end
+        })
         ownerTab:AddDivider()
         ownerTab:AddParagraph("Creator / Criadora", "Chain Library • LZN")
     end)
@@ -2606,7 +2692,8 @@ function LZNLib:CreateWindow(options)
         dropBtn.ZIndex = 25
         dropBtn.Parent = wrapper
         Instance.new("UICorner", dropBtn).CornerRadius = UDim.new(0, 10)
-        AddGlow(dropBtn, Color3.fromRGB(255, 196, 0), 1, 0.5)
+        local chainDropStroke = AddGlow(dropBtn, Color3.fromRGB(255, 132, 32), 1.5, 0.25)
+        AnimateChainBorder(chainDropStroke)
         AddClickEffect(dropBtn)
 
         local list = Instance.new("Frame")
@@ -2616,7 +2703,8 @@ function LZNLib:CreateWindow(options)
         list.ZIndex = 25
         list.Parent = wrapper
         Instance.new("UICorner", list).CornerRadius = UDim.new(0, 10)
-        AddGlow(list, Color3.fromRGB(255, 196, 0), 1.2, 0.3)
+        local chainListStroke = AddGlow(list, Color3.fromRGB(255, 132, 32), 1.5, 0.25)
+        AnimateChainBorder(chainListStroke)
 
         local function toggle(forceClose)
             if forceClose then
@@ -2717,7 +2805,8 @@ function LZNLib:CreateWindow(options)
         dropBtn.ZIndex = 25
         dropBtn.Parent = wrapper
         Instance.new("UICorner", dropBtn).CornerRadius = UDim.new(0, 10)
-        AddGlow(dropBtn, accentColor, 1.1, 0.45)
+        local chainMultiStroke = AddGlow(dropBtn, Color3.fromRGB(255, 132, 32), 1.5, 0.25)
+        AnimateChainBorder(chainMultiStroke)
         AddClickEffect(dropBtn)
 
         local list = Instance.new("Frame")
@@ -2727,7 +2816,8 @@ function LZNLib:CreateWindow(options)
         list.ZIndex = 25
         list.Parent = wrapper
         Instance.new("UICorner", list).CornerRadius = UDim.new(0, 10)
-        AddGlow(list, accentColor, 1.2, 0.3)
+        local chainMultiListStroke = AddGlow(list, Color3.fromRGB(255, 132, 32), 1.5, 0.25)
+        AnimateChainBorder(chainMultiListStroke)
 
         local optionButtons = {}
 
@@ -3069,6 +3159,12 @@ function LZNLib:CreateWindow(options)
         function tab:AddImage(cfg) return withPage("AddImage", cfg) end
         function tab:AddSearchBox(cfg) return withPage("AddSearchBox", cfg) end
         function tab:AddMultiSelect(cfg) return withPage("AddMultiDropdown", cfg) end
+        function tab:add1CHAIN(cfg) return withPage("add1CHAIN", cfg) end
+        function tab:add1PyCHAIN(cfg) return withPage("add1PyCHAIN", cfg) end
+        function tab:add1CHAINmultiSelect(cfg) return withPage("add1CHAINmultiSelect", cfg) end
+        function tab:AddCHAINDP(cfg) return withPage("AddCHAINDP", cfg) end
+        function tab:addCHAINDP(cfg) return withPage("addCHAINDP", cfg) end
+        function tab:addCHAINmultiSelect(cfg) return withPage("addCHAINmultiSelect", cfg) end
         function tab:AddInputNumber(cfg) return withPage("AddInputNumber", cfg) end
         function tab:AddConfirmButton(cfg) return withPage("AddConfirmButton", cfg) end
         function tab:AddProgressBar(cfg) return withPage("AddProgressBar", cfg) end
@@ -3178,6 +3274,12 @@ function LZNLib:CreateWindow(options)
         function section:AddImage(cfg) return sectionCall("AddImage", cfg) end
         function section:AddSearchBox(cfg) return sectionCall("AddSearchBox", cfg) end
         function section:AddMultiSelect(cfg) return sectionCall("AddMultiDropdown", cfg) end
+        function section:add1CHAIN(cfg) return sectionCall("add1CHAIN", cfg) end
+        function section:add1PyCHAIN(cfg) return sectionCall("add1PyCHAIN", cfg) end
+        function section:add1CHAINmultiSelect(cfg) return sectionCall("add1CHAINmultiSelect", cfg) end
+        function section:AddCHAINDP(cfg) return sectionCall("AddCHAINDP", cfg) end
+        function section:addCHAINDP(cfg) return sectionCall("addCHAINDP", cfg) end
+        function section:addCHAINmultiSelect(cfg) return sectionCall("addCHAINmultiSelect", cfg) end
         function section:AddInputNumber(cfg) return sectionCall("AddInputNumber", cfg) end
         function section:AddConfirmButton(cfg) return sectionCall("AddConfirmButton", cfg) end
         function section:AddProgressBar(cfg) return sectionCall("AddProgressBar", cfg) end
@@ -3992,23 +4094,7 @@ function LZNLib:CreateWindow(options)
 
 
         
-        local function addUMACorner(name, asset, anchor, position)
-            local image = Instance.new("ImageLabel")
-            image.Name = name
-            image.BackgroundTransparency = 1
-            image.AnchorPoint = anchor
-            image.Position = position
-            image.Size = UDim2.fromOffset(38, 38)
-            image.Image = "rbxassetid://" .. tostring(asset)
-            image.ScaleType = Enum.ScaleType.Fit
-            image.Active = false
-            image.ZIndex = 60
-            image.Parent = wrapper
-            return image
-        end
-        addUMACorner("UMATopCorner", 108804305478512, Vector2.new(0.5, 0.5), UDim2.new(0, 2, 0, 2))
-        addUMACorner("UMABottomCorner", 131148058397719, Vector2.new(0.5, 0.5), UDim2.new(1, -2, 1, -19))
-
+        -- Imagens decorativas antigas das dropdowns UMA removidas.
         local gridPanel = Instance.new("Frame")
         gridPanel.Name = "GridPanel"
         gridPanel.Position = UDim2.fromOffset(0, 46)
@@ -4018,7 +4104,8 @@ function LZNLib:CreateWindow(options)
         gridPanel.ZIndex = 31
         gridPanel.Parent = wrapper
         Instance.new("UICorner", gridPanel).CornerRadius = UDim.new(0, 11)
-        AddGlow(gridPanel, accentColor, 1.2, 0.35)
+        local chainGridPanelStroke = AddGlow(gridPanel, Color3.fromRGB(255, 132, 32), 1.5, 0.25)
+        AnimateChainBorder(chainGridPanelStroke)
 
         local grid = Instance.new("UIGridLayout")
         grid.CellPadding = UDim2.fromOffset(4, 4)
@@ -4059,10 +4146,11 @@ function LZNLib:CreateWindow(options)
             button.Parent = gridPanel
             Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
             local stroke = Instance.new("UIStroke")
-            stroke.Color = accentColor
-            stroke.Transparency = 0.45
-            stroke.Thickness = 1
+            stroke.Color = Color3.fromRGB(255, 132, 32)
+            stroke.Transparency = 0.25
+            stroke.Thickness = 1.5
             stroke.Parent = button
+            AnimateChainBorder(stroke)
 
             local optionText = Instance.new("TextLabel")
             optionText.BackgroundTransparency = 1
@@ -4172,6 +4260,19 @@ function LZNLib:CreateWindow(options)
         return self:AddLezinUMAdropdown(multiCfg)
     end
     function Window:addUMAtiselect(cfg) return self:AddUMAtiselect(cfg) end
+
+    -- API CHAIN: grade, grade Player, grade multi e dropdowns simples.
+    function Window:add1CHAIN(cfg) return self:AddLezinUMAdropdown(cfg) end
+    function Window:add1PyCHAIN(cfg) return self:AddIconPlyrdropdown(cfg) end
+    function Window:add1CHAINmultiSelect(cfg)
+        local copy = {}
+        for key, value in pairs(cfg or {}) do copy[key] = value end
+        copy.MultiSelect = true
+        return self:AddLezinUMAdropdown(copy)
+    end
+    function Window:AddCHAINDP(cfg) return self:AddDropdown(cfg) end
+    function Window:addCHAINDP(cfg) return self:AddDropdown(cfg) end
+    function Window:addCHAINmultiSelect(cfg) return self:AddMultiDropdown(cfg) end
     function Window:addAllFCdropdown(cfg) return self:AddAllFCdropdown(cfg) end
     
     function Window:AddAllFECB(cfg) return self:AddAllFCdropdown(cfg) end
