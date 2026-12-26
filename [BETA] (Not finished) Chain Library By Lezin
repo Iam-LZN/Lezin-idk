@@ -465,6 +465,15 @@ PlayerTab:addCHAINmultiSelect({
         print(table.concat(values, ", "))
     end
 })
+
+-- Outros componentes disponíveis:
+PlayerTab:AddButton({Text = "Meu botão", Callback = function() print("clicou") end})
+PlayerTab:AddToggle({Text = "Meu toggle", Default = false, Callback = function(v) print(v) end})
+PlayerTab:AddTextBox({Title = "Minha textbox", Callback = function(v) print(v) end})
+PlayerTab:AddSlider({Text = "Meu slider", Min = 0, Max = 100, Default = 50})
+PlayerTab:AddColorPicker({Text = "Minha cor"})
+PlayerTab:AddAudioPlayer()
+PlayerTab:AddKeybind({Text = "Atalho"})
 ]=]
         ownerTab:AddButton({
             Text = "Copiar exemplo CHAIN",
@@ -485,6 +494,101 @@ PlayerTab:addCHAINmultiSelect({
         })
         ownerTab:AddDivider()
         ownerTab:AddParagraph("Creator / Criadora", "Chain Library • LZN")
+
+        -- Aba de demonstração: componentes reais da API CHAIN.
+        local fnTab = Window:CreateTab("library FN", "code")
+        fnTab:AddParagraph("CHAIN • Function Test", "Área de demonstração para testar os componentes e callbacks da library.")
+        fnTab:AddDivider()
+
+        fnTab:AddParagraph("Dropdowns CHAIN", "Exemplos de todas as variações de dropdown disponíveis.")
+        fnTab:add1CHAIN({
+            Text = "add1CHAIN • Grade",
+            Options = {"Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6"},
+            Callback = function(value) Window:Notify({Type="info", Title="add1CHAIN", Message="Selecionado: "..tostring(value)}) end
+        })
+        fnTab:add1PyCHAIN({
+            Text = "add1PyCHAIN • Player Grade",
+            Options = {"Player 1", "Player 2", "Player 3", "Player 4"},
+            Callback = function(value) Window:Notify({Type="info", Title="add1PyCHAIN", Message="Selecionado: "..tostring(value)}) end
+        })
+        fnTab:add1CHAINmultiSelect({
+            Text = "add1CHAINmultiSelect • Grade Multi",
+            Options = {"Multi A", "Multi B", "Multi C", "Multi D"},
+            Callback = function(values) Window:Notify({Type="success", Title="Grade Multi", Message="Itens: "..tostring(#values)}) end
+        })
+        fnTab:AddCHAINDP({
+            Text = "AddCHAINDP • Dropdown",
+            Options = {"Normal A", "Normal B", "Normal C"},
+            Callback = function(value) Window:Notify({Type="info", Title="AddCHAINDP", Message=tostring(value)}) end
+        })
+        fnTab:addCHAINmultiSelect({
+            Text = "addCHAINmultiSelect • Multi",
+            Options = {"Escolha A", "Escolha B", "Escolha C"},
+            Callback = function(values) Window:Notify({Type="success", Title="MultiSelect", Message="Selecionados: "..tostring(#values)}) end
+        })
+        fnTab:AddDivider()
+
+        fnTab:AddParagraph("Outros componentes", "Botões, toggle, seletor de cor, caixa de texto, slider e áudio.")
+        fnTab:AddButton({
+            Text = "Testar botão",
+            Icon = "check",
+            Callback = function() Window:Notify({Type="success", Title="Botão", Message="O botão está funcionando!"}) end
+        })
+        fnTab:AddToggle({
+            Text = "Toggle de demonstração",
+            Default = false,
+            Callback = function(state) Window:Notify({Type=state and "success" or "warning", Title="Toggle", Message=state and "Ativado" or "Desativado"}) end
+        })
+        fnTab:AddColorPicker({
+            Text = "Color Picker de teste",
+            Default = Color3.fromRGB(255, 132, 32),
+            Callback = function(color) Window:Notify({Type="info", Title="Color Picker", Message="Cor alterada."}) end
+        })
+        fnTab:AddTextBox({
+            Title = "Textbox de teste",
+            Placeholder = "Digite algo e pressione Enter...",
+            Callback = function(value) Window:Notify({Type="info", Title="Textbox", Message="Texto recebido: "..tostring(value)}) end
+        })
+        fnTab:AddSlider({
+            Text = "Slider de teste",
+            Min = 0,
+            Max = 100,
+            Default = 35,
+            Callback = function(value) end
+        })
+        fnTab:AddAudioPlayer({
+            Tracks = {
+                {Name = "Demo Audio", Id = "rbxassetid://1848354536"},
+                {Name = "Demo Audio 2", Id = "rbxassetid://1837879082"}
+            }
+        })
+        fnTab:AddSearchBox({
+            Placeholder = "Teste a barra de pesquisa...",
+            Callback = function(value) end
+        })
+        fnTab:AddKeybind({
+            Text = "Keybind de teste",
+            Default = Enum.KeyCode.K,
+            Callback = function() Window:Notify({Type="info", Title="Keybind", Message="Tecla de teste pressionada."}) end
+        })
+        fnTab:AddDivider()
+
+        fnTab:AddParagraph("Central de notificações", "Use os botões abaixo para visualizar os estilos de notificação.")
+        fnTab:AddButton({Text="Notificação • Sucesso", Icon="check", Callback=function()
+            Window:Notify({Type="success", Title="SUCESSO", Message="Notificação de sucesso funcionando."})
+        end})
+        fnTab:AddButton({Text="Notificação • Informação", Icon="info", Callback=function()
+            Window:Notify({Type="info", Title="INFORMAÇÃO", Message="Notificação informativa funcionando."})
+        end})
+        fnTab:AddButton({Text="Notificação • Aviso", Icon="alert-triangle", Callback=function()
+            Window:Notify({Type="warning", Title="AVISO", Message="Notificação de aviso funcionando."})
+        end})
+        fnTab:AddButton({Text="Notificação • Erro", Icon="x", Callback=function()
+            Window:Notify({Type="error", Title="ERRO", Message="Notificação de erro funcionando."})
+        end})
+        fnTab:AddButton({Text="Notificação • Falhou", Icon="alert-circle", Callback=function()
+            Window:Notify({Type="fail", Title="FALHOU", Message="Notificação de falha funcionando."})
+        end})
     end)
     if not ownerTabOk then
         warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
