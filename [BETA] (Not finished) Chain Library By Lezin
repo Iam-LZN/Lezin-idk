@@ -637,10 +637,10 @@ function LZNLib:CreateWindow(options)
         end)
     end
 
-    local toggleOnSoundId = options.ToggleOnSound or "rbxassetid://131390520971848"
-    local toggleOffSoundId = options.ToggleOffSound or "rbxassetid://17208361335"
-    local dropdownSoundId = options.DropdownSound or "rbxassetid://2389339814"
-    local clickSoundId = options.ClickSound or "rbxassetid://82845990304289"
+    local toggleOnSoundId = options.ToggleOnSound or "rbxassetid://123284809613231"
+    local toggleOffSoundId = options.ToggleOffSound or "rbxassetid://123284809613231"
+    local dropdownSoundId = options.DropdownSound or "rbxassetid://75593323046873"
+    local clickSoundId = options.ClickSound or "rbxassetid://119393948345399"
     local sfxEnabled = options.SoundEffects ~= false
 
     if customInventoryEnabled then
@@ -699,22 +699,22 @@ function LZNLib:CreateWindow(options)
     local ToggleOffSFX = CreateSFX("ToggleOff", toggleOffSoundId, 0.42, 0.88)
     local DropdownSFX = CreateSFX("Dropdown", dropdownSoundId, 0.4, 1.05)
     local ClickSFX = CreateSFX("Click", clickSoundId, 0.35, 1)
-    Window.IntroThankSFX = CreateSFX("IntroThank", "rbxassetid://7116606826", 0.62, 1)
-    Window.IntroWelcomeSFX = CreateSFX("IntroWelcome", "rbxassetid://117409737658405", 0.62, 1)
+    Window.IntroThankSFX = CreateSFX("IntroThank", "rbxassetid://93596984738190", 0.62, 1)
+    Window.IntroWelcomeSFX = CreateSFX("IntroWelcome", "rbxassetid://120111045036748", 0.62, 1)
     local SFX = {
-        DropdownSelect = CreateSFX("DropdownSelect", "rbxassetid://2029831027", 0.42, 1),
-        MultiSelect = CreateSFX("MultiSelect", "rbxassetid://117649901456711", 0.42, 1),
-        MultiDropdownOpen = CreateSFX("MultiDropdownOpen", "rbxassetid://17208372272", 0.42, 1),
-        Tab = CreateSFX("Tab", "rbxassetid://139746569667955", 0.42, 1),
+        DropdownSelect = CreateSFX("DropdownSelect", "rbxassetid://119393948345399", 0.42, 1),
+        MultiSelect = CreateSFX("MultiSelect", "rbxassetid://75593323046873", 0.42, 1),
+        MultiDropdownOpen = CreateSFX("MultiDropdownOpen", "rbxassetid://75593323046873", 0.42, 1),
+        Tab = CreateSFX("Tab", "rbxassetid://111912485125241", 0.42, 1),
         Popup = CreateSFX("Popup", "rbxassetid://96219687807442", 0.42, 1),
-        ColorPicker = CreateSFX("ColorPicker", "rbxassetid://111223777734727", 0.42, 1),
+        ColorPicker = CreateSFX("ColorPicker", "rbxassetid://86313632275410", 0.42, 1),
         Destroy = CreateSFX("Destroy", "rbxassetid://97972687450528", 0.42, 1),
         Close = CreateSFX("Close", "rbxassetid://4835664238", 0.42, 1),
         Open = CreateSFX("Open", "rbxassetid://119393948345399", 0.42, 1),
-        NotifyError = CreateSFX("NotifyError", "rbxassetid://98797174600699", 0.42, 1),
-        NotifyFail = CreateSFX("NotifyFail", "rbxassetid://90577351513883", 0.42, 1),
-        NotifySuccess = CreateSFX("NotifySuccess", "rbxassetid://110217765141398", 0.42, 1),
-        NotifyWarning = CreateSFX("NotifyWarning", "rbxassetid://107089652181213", 0.42, 1)
+        NotifyError = CreateSFX("NotifyError", "rbxassetid://4467325375", 0.42, 1),
+        NotifyFail = CreateSFX("NotifyFail", "rbxassetid://83103708346217", 0.42, 1),
+        NotifySuccess = CreateSFX("NotifySuccess", "rbxassetid://93596984738190", 0.42, 1),
+        NotifyWarning = CreateSFX("NotifyWarning", "rbxassetid://90035739456316", 0.42, 1)
     }
     Window.NotificationSFX = {SFX.NotifySuccess, SFX.NotifyError, SFX.NotifyFail, SFX.NotifyWarning}
     Window.NotificationSoundIndex = 0
@@ -2787,8 +2787,8 @@ function LZNLib:CreateWindow(options)
 
         local dropBtn = Instance.new("TextButton")
         dropBtn.Size = UDim2.new(1, 0, 0, 38)
-        dropBtn.BackgroundColor3 = Color3.fromRGB(14, 18, 28)
-        dropBtn.BackgroundTransparency = 0.25
+        dropBtn.BackgroundColor3 = Color3.fromRGB(14, 19, 30)
+        dropBtn.BackgroundTransparency = 0.18
         dropBtn.Text = label .. ": " .. tostring(current) .. "  ▾"
         dropBtn.TextColor3 = Color3.fromRGB(220, 235, 255)
         dropBtn.Font = Enum.Font.GothamBold
@@ -2899,8 +2899,8 @@ function LZNLib:CreateWindow(options)
 
         local dropBtn = Instance.new("TextButton")
         dropBtn.Size = UDim2.new(1, 0, 0, 38)
-        dropBtn.BackgroundColor3 = Color3.fromRGB(14, 18, 28)
-        dropBtn.BackgroundTransparency = 0.25
+        dropBtn.BackgroundColor3 = Color3.fromRGB(14, 19, 30)
+        dropBtn.BackgroundTransparency = 0.18
         dropBtn.Text = formatHeader()
         dropBtn.TextColor3 = Color3.fromRGB(220, 235, 255)
         dropBtn.Font = Enum.Font.GothamBold
@@ -2928,9 +2928,9 @@ function LZNLib:CreateWindow(options)
         local function refreshOptionsVisual()
             for _, entry in ipairs(optionButtons) do
                 local active = selectedMap[entry.key] == true
-                entry.btn.BackgroundColor3 = active and Color3.fromRGB(190, 145, 0) or Color3.fromRGB(14, 19, 30)
+                entry.btn.BackgroundColor3 = active and Color3.fromRGB(190, 105, 24) or Color3.fromRGB(14, 19, 30)
                 entry.btn.BackgroundTransparency = active and 0.25 or 0.9
-                entry.lbl.TextColor3 = active and Color3.fromRGB(0, 255, 185) or Color3.fromRGB(215, 232, 250)
+                entry.lbl.TextColor3 = active and Color3.fromRGB(255, 190, 110) or Color3.fromRGB(215, 232, 250)
                 entry.box.BackgroundColor3 = active and Color3.fromRGB(0, 255, 170) or Color3.fromRGB(28, 36, 52)
             end
             dropBtn.Text = formatHeader()
