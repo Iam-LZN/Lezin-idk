@@ -6183,7 +6183,7 @@ end
     local previousContainer = ActiveContainer
     ActiveContainer = GamePage
     shaderToggle = Window:AddToggle({
-        Text = "LZN shaders",
+        Text = "LZN shaders (not working:(",
         Icon = "success",
         Default = false,
         Callback = function(state)
@@ -6337,7 +6337,7 @@ end
             )
             local creditImage1 = addImage(
                 "LZNLogoImage",
-                "https://i.ibb.co/60rmXBNK/IMG-20261116-185612.png",
+                "https://i.ibb.co/gMys4cCv/file-00000000b050920e9d7894a90fd42151.png",
                 "LZN_intro_logo.png",
                 UDim2.new(0.5, -155, 0.53, 0),
                 UDim2.new(0, 140, 0, 170)
