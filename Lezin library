@@ -431,102 +431,63 @@ local function GetLZNShaderSource(fallbackSource)
         return game:HttpGet(url)
     end)
     if ok and type(remote) == "string" and #remote > 100 then
-        local selfLoader = string.find(remote, "local _0x1", 1, true)
+        local decodedBootstrap = string.find(remote, "local _0x1", 1, true)
             and string.find(remote, "HttpGet", 1, true)
             and string.find(remote, "loadstring", 1, true)
-        if not selfLoader then
+        if not decodedBootstrap then
             return remote
         end
-        warn("[LZN Library] O loader remoto atual chama a si mesmo; usando o shader integrado para evitar recursão.")
+        warn("[LZN Library] O arquivo remoto publicado é um bootstrap que baixa e executa a si próprio; substitua-o pelo código-fonte real dos shaders.")
     end
     return fallbackSource
 end
 
 local function CreateLZNTestTab(Window)
-    -- Aba de demonstração dos componentes da library (integrada por padrão).
     local testTab = Window:CreateTab("TEST", "game")
-    testTab:AddParagraph("LZN Library • Componentes", "Área de demonstração dos componentes disponíveis na biblioteca.")
-    testTab:AddButton({
-        Text = "Botão de exemplo",
-        Icon = "play",
-        Callback = function()
-            Window:NotifyAction("TEST", "Botão funcionando!", "success")
-        end
-    })
-    testTab:AddToggle({
-        Text = "Toggle de exemplo",
-        Default = false,
-        Callback = function(value)
-            print("[LZN TEST] Toggle:", value)
-        end
-    })
-    testTab:AddTextBox({
-        Title = "Textbox de exemplo",
-        Placeholder = "Digite alguma coisa...",
-        Callback = function(value)
-            print("[LZN TEST] Textbox:", value)
-        end
-    })
-    testTab:AddDropdown({
-        Text = "Dropdown simples",
-        Options = {"Opção 1", "Opção 2", "Opção 3"},
-        Default = "Opção 1",
-        Callback = function(value)
-            print("[LZN TEST] Dropdown:", value)
-        end
-    })
-    testTab:AddMultiDropdown({
-        Text = "Multi dropdown",
-        Options = {"Item A", "Item B", "Item C"},
-        Callback = function(values)
-            print("[LZN TEST] Multi dropdown:", values)
-        end
-    })
-    testTab:AddSlider({
-        Text = "Slider de exemplo",
-        Min = 0,
-        Max = 100,
-        Default = 50,
-        Callback = function(value)
-            print("[LZN TEST] Slider:", value)
-        end
-    })
-    testTab:AddColorPicker({
-        Text = "Color pick de exemplo",
-        Default = Color3.fromRGB(255, 196, 0),
-        Callback = function(value)
-            print("[LZN TEST] Color:", value)
-        end
-    })
-    testTab:AddAudioPlayer({})
-    testTab:AddButton({
-        Text = "Abrir popup de exemplo",
-        Icon = "success",
-        Callback = function()
-            local popup = Window:CreatePopup({
-                Title = "Popup de demonstração",
-                Options = {
-                    {Text = "Fechar", Callback = function() end},
-                    {Text = "Confirmar", Callback = function() print("[LZN TEST] Popup confirmado") end}
-                }
-            })
-            popup:Show()
-        end
-    })
-    testTab:AddKeybind({
-        Text = "Keybind de exemplo",
-        Default = Enum.KeyCode.RightShift,
-        Callback = function()
-            print("[LZN TEST] Keybind acionado")
-        end
-    })
-    testTab:AddSearchBox({
-        Text = "Searchbox de exemplo",
-        Placeholder = "Pesquisar..."
-    })
+    testTab:AddParagraph("LZN Library • Componentes", "Demonstração interativa dos componentes disponíveis na library.")
+    testTab:AddLabel("Componentes básicos")
+    testTab:AddButton({Text = "Botão", Icon = "play", Callback = function() Window:NotifyAction("TEST", "Botão funcionando", "success") end})
+    testTab:AddButtonWithIcon({Text = "Botão com ícone", Icon = "star", Callback = function() Window:NotifyAction("TEST", "Botão com ícone funcionando", "success") end})
+    testTab:AddConfirmButton({Text = "Botão de confirmação", ConfirmText = "Clique novamente para confirmar", Callback = function() Window:NotifyAction("TEST", "Confirmação concluída", "success") end})
+    testTab:AddToggle({Text = "Toggle", Default = false, Callback = function(value) print("[LZN TEST] Toggle:", value) end})
+    testTab:AddBindToggle({Text = "Toggle com atalho", Key = Enum.KeyCode.RightControl, Default = false, Callback = function(value) print("[LZN TEST] BindToggle:", value) end})
+    testTab:AddTextBox({Text = "Textbox", Placeholder = "Digite um texto...", Callback = function(value) print("[LZN TEST] Textbox:", value) end})
+    testTab:AddInputNumber({Text = "Input numérico", Placeholder = "0", Min = 0, Max = 100, Callback = function(value) print("[LZN TEST] InputNumber:", value) end})
+    testTab:AddSearchBox({Text = "Searchbox", Placeholder = "Pesquisar componentes...", Callback = function(value) print("[LZN TEST] Search:", value) end})
     testTab:AddDivider()
-    testTab:AddParagraph("Mais componentes", "A library também disponibiliza MultiSelect, dropdowns com ícones, dropdown UMA, InputNumber, ConfirmButton, ProgressBar, List, ButtonWithIcon e BindToggle.")
-
+    testTab:AddLabel("Dropdowns e seletores")
+    testTab:AddDropdown({Text = "Dropdown simples", Options = {"Opção 1", "Opção 2", "Opção 3"}, Default = "Opção 1", Callback = function(value) print("[LZN TEST] Dropdown:", value) end})
+    testTab:AddMultiDropdown({Text = "Multi dropdown", Options = {"Item A", "Item B", "Item C"}, Default = {"Item A"}, Callback = function(values) print("[LZN TEST] MultiDropdown", table.concat(values, ", ")) end})
+    testTab:AddMultiSelect({Text = "MultiSelect", Options = {"Alpha", "Beta", "Gamma"}, Callback = function(values) print("[LZN TEST] MultiSelect", table.concat(values, ", ")) end})
+    testTab:AddIconPlyrdropdown({Text = "Dropdown de players com ícones", Callback = function(players) print("[LZN TEST] Players selecionados:", #players) end})
+    testTab:AddMultiIconPlyrdropdown({Text = "Multi players com ícones", Callback = function(players) print("[LZN TEST] Multi players:", #players) end})
+    testTab:AddLezinUMAdropdown({Text = "Dropdown UMA", Options = {"Special Week", "Silence Suzuka", "Tokai Teio", "Mejiro McQueen"}, Columns = 2, Callback = function(value) print("[LZN TEST] UMA:", value) end})
+    testTab:AddUMAtiselect({Text = "UMA multi-select", Options = {"Special Week", "Silence Suzuka", "Tokai Teio", "Mejiro McQueen"}, Columns = 2, Callback = function(values) print("[LZN TEST] UMA multi:", values) end})
+    testTab:AddAllFCdropdown({Type = "dropdown", Config = {Text = "Dropdown via AllFC", Options = {"A", "B", "C"}, Default = "A"}})
+    testTab:AddAllFECB({Type = "toggle", Config = {Text = "Toggle via AllFECB", Default = false, Callback = function(value) print("[LZN TEST] AllFECB:", value) end}})
+    testTab:AddDivider()
+    testTab:AddLabel("Ajustes, mídia e visualização")
+    testTab:AddSlider({Text = "Slider", Min = 0, Max = 100, Default = 50, Callback = function(value) print("[LZN TEST] Slider:", value) end})
+    testTab:AddColorPicker({Text = "Color picker", Default = Color3.fromRGB(255, 196, 0), Callback = function(value) print("[LZN TEST] ColorPicker:", value) end})
+    testTab:AddAudioPlayer({})
+    testTab:AddKeybind({Text = "Keybind", Default = Enum.KeyCode.RightShift, Callback = function() print("[LZN TEST] Keybind acionado") end})
+    testTab:AddProgressBar({Value = 68, Color = Color3.fromRGB(255, 196, 0)})
+    testTab:AddList({Items = {"Item de lista 1", "Item de lista 2", "Item de lista 3"}})
+    testTab:AddImage({Image = "", Size = UDim2.new(1, 0, 0, 54), ScaleType = Enum.ScaleType.Fit, Radius = 8})
+    testTab:AddParagraph("Seção de notificações", "Use os botões para testar os diferentes estilos de notificação.")
+    testTab:AddButton({Text = "Notificação de sucesso", Icon = "success", Callback = function() Window:Notify({Type = "success", Title = "Sucesso", Message = "Notificação de sucesso de exemplo."}) end})
+    testTab:AddButton({Text = "Notificação informativa", Icon = "info", Callback = function() Window:Notify({Type = "info", Title = "Informação", Message = "Notificação informativa de exemplo."}) end})
+    testTab:AddButton({Text = "Notificação de aviso", Icon = "warning", Callback = function() Window:Notify({Type = "warning", Title = "Aviso", Message = "Notificação de aviso de exemplo."}) end})
+    testTab:AddButton({Text = "Notificação de erro", Icon = "error", Callback = function() Window:Notify({Type = "error", Title = "Erro", Message = "Notificação de erro de exemplo."}) end})
+    testTab:AddButton({Text = "Notificação de falha", Icon = "fail", Callback = function() Window:Notify({Type = "fail", Title = "Falhou", Message = "Notificação de falha de exemplo."}) end})
+    testTab:AddButton({Text = "Abrir popup", Icon = "success", Callback = function()
+        local popup = Window:CreatePopup({Title = "Popup de demonstração", Options = {
+            {Text = "Fechar", Callback = function() end},
+            {Text = "Confirmar", Callback = function() Window:NotifyAction("Popup", "Opção confirmada", "success") end}
+        }})
+        popup:Show()
+    end})
+    testTab:AddButton({Text = "Testar NotificationManager", Icon = "bell", Callback = function() Window.NotificationManager:Notify({Type = "success", Title = "NotificationManager", Message = "Gerenciador funcionando."}) end})
 end
 
 function LZNLib:CreateWindow(options)
@@ -540,7 +501,6 @@ function LZNLib:CreateWindow(options)
     local accentColor = Color3.fromRGB(255, 196, 0)
     local customInventoryEnabled = options.CustomInventory == true
 
-    
     if options._LZNOriginalBackpackEnabled == nil then
         options._LZNOriginalBackpackEnabled = true
         pcall(function()
@@ -625,7 +585,6 @@ function LZNLib:CreateWindow(options)
     Window.NotificationSFX = {SFX.NotifySuccess, SFX.NotifyError, SFX.NotifyFail, SFX.NotifyWarning}
     Window.NotificationSoundIndex = 0
 
-    
     local function PlayMultiDropdownEvent(soundId)
         if not sfxEnabled or type(soundId) ~= "string" or soundId == "" then return end
 
@@ -641,7 +600,6 @@ function LZNLib:CreateWindow(options)
             SoundService:PlayLocalSound(sound)
         end)
 
-        
         if not sound.IsPlaying then
             pcall(function() sound:Play() end)
         end
@@ -724,7 +682,6 @@ function LZNLib:CreateWindow(options)
     HubBackground.Parent = MainFrame
     Instance.new("UICorner", HubBackground).CornerRadius = UDim.new(0, 18)
 
-    
     local HubCornerImages = {}
     local cornerImageConfigs = {
     {Name = "HubCornerTopLeft", Image = "rbxassetid://106261030857073", Position = UDim2.new(0, -18, 0, -18), Anchor = Vector2.new(0, 0)},
@@ -1096,7 +1053,6 @@ function LZNLib:CreateWindow(options)
         return b, tx, ic
     end
 
-    
     local GameTab, GameTabText, GameTabIcon = MakePageTab("GAME", "game", 1)
     local PlayerTab, PlayerTabText, PlayerTabIcon = MakePageTab("PLAYER", "player", 2)
     local HomeTab, HomeTabText, HomeTabIcon = nil, nil, nil
@@ -1398,8 +1354,6 @@ function LZNLib:CreateWindow(options)
     FloatingButtonImage.Parent = ToggleHubBtn
     Instance.new("UICorner", FloatingButtonImage).CornerRadius = UDim.new(1, 0)
 
-    
-    
     local FloatingFollowImage = Instance.new("ImageLabel")
     FloatingFollowImage.Name = "FloatingButtonFollowImage"
     FloatingFollowImage.Size = UDim2.new(0, 48, 0, 48)
@@ -3995,8 +3949,6 @@ function LZNLib:CreateWindow(options)
         return handle
     end
 
-
-    
     function Window:AddIconPlyrdropdown(cfg)
         cfg = cfg or {}
         local playerByName = {}
@@ -4039,7 +3991,6 @@ function LZNLib:CreateWindow(options)
         return self:AddMultiDropdown(userCfg)
     end
 
-    
     function Window:AddMultiIconPlyrdropdown(cfg)
         return self:AddIconPlyrdropdown(cfg)
     end
@@ -4098,11 +4049,6 @@ function LZNLib:CreateWindow(options)
         title.ZIndex = 32
         title.Parent = head
 
-
-
-        
-        -- Decorative UMA corner images removed; component uses native UI styling.
-
         local gridPanel = Instance.new("Frame")
         gridPanel.Name = "GridPanel"
         gridPanel.Position = UDim2.fromOffset(0, 46)
@@ -4116,8 +4062,7 @@ function LZNLib:CreateWindow(options)
 
         local grid = Instance.new("UIGridLayout")
         grid.CellPadding = UDim2.fromOffset(4, 4)
-        
-        
+
         grid.CellSize = UDim2.new(1 / columns, -(((columns - 1) * 4) / columns), 0, 32)
         grid.SortOrder = Enum.SortOrder.LayoutOrder
         grid.Parent = gridPanel
@@ -4226,7 +4171,6 @@ function LZNLib:CreateWindow(options)
         return object
     end
 
-    
     function Window:AddAllFCdropdown(cfg)
         cfg = cfg or {}
         local rawKind = tostring(cfg.Type or cfg.Component or "")
@@ -5771,7 +5715,6 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-
     local function LoadBackgroundAsset(url, fileName)
         local assetGetter = type(getcustomasset) == "function" and getcustomasset
             or (type(getsynasset) == "function" and getsynasset)
@@ -5849,7 +5792,6 @@ function LZNLib:CreateWindow(options)
     FloatingButtonImage.Image = floatImage
     FloatingButtonImage.ScaleType = Enum.ScaleType.Stretch
 
-
     local followAsset = LoadBackgroundAsset(
         "https://i.ibb.co/0ybrnxbc/1795767300499.png",
         "LZN_floating_button_follow.png"
@@ -5860,7 +5802,6 @@ function LZNLib:CreateWindow(options)
         warn("[LZN] A imagem acima do botão flutuante não pôde ser carregada.")
     end
 
-    
     local LZN_SHADER_SOURCE = [=[local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -6253,11 +6194,8 @@ end
     ActiveContainer = previousContainer
     SetLZNShadersEnabled(false)
 
-    
     SetupWindowLocalization(ScreenGui, Player, Window)
 
-    
-    
         if false then
         MainFrame.Visible = false
         ToggleHubBtn.Visible = false
@@ -6311,7 +6249,6 @@ end
                 image.ZIndex = 1001
                 image.Parent = overlay
 
-                
                 local localAsset = LoadBackgroundAsset(url, fileName)
                 if localAsset then
                     image.Image = localAsset
@@ -6351,7 +6288,6 @@ end
                 end
             end
 
-            
             local thankPT = addText(
                 "ThankYouPT",
                 "PT-BR 🇧🇷\nobrigado(a) por usar minha library, vida🤭 quero dizer, anjo😅❤️",
@@ -6383,7 +6319,6 @@ end
 
             if not overlay.Parent then return end
 
-            
             local creditPT = addText(
                 "CreditPT",
                 "PT-BR 🇧🇷\nlibrary criada por LZN (Lezin)♥️",
@@ -6438,8 +6373,6 @@ end
         HubOpen = true
     end
 
-
-    
     CreateLZNTestTab(Window)
 
     CreateOwnerPresentation(Window, LoadBackgroundAsset)
