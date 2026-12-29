@@ -393,6 +393,142 @@ Main:AddParagraph("Aviso", "Minha primeira aba usando a LZN Library.")]=]
     end
 end
 
+local function SetupWindowLocalization(ScreenGui, Player, Window)
+    local LocalizationService = game:GetService("LocalizationService")
+    local locale = "en-us"
+    pcall(function() locale = Player.LocaleId end)
+    if type(locale) ~= "string" or locale == "" then
+        pcall(function() locale = LocalizationService.RobloxLocaleId end)
+    end
+    locale = string.lower(tostring(locale or "en-us"))
+    local localePrefix = string.sub(locale, 1, 2)
+    Window.LocaleId = locale
+    Window.Language = localePrefix
+    Window.LanguageName = locale
+    local autoTranslator = nil
+    pcall(function() autoTranslator = LocalizationService:GetTranslatorForPlayerAsync(Player) end)
+    local translated = {}
+    local function AutoTranslateObject(object)
+        if not autoTranslator or not object or not object.Parent then return end
+        if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then return end
+        local original = object.Text
+        if type(original) ~= "string" or original == "" or translated[original] then return end
+        local ok, result = pcall(function() return autoTranslator:Translate(object, original) end)
+        if ok and type(result) == "string" and result ~= "" then
+            translated[original] = result
+            object.Text = result
+        end
+    end
+    task.defer(function()
+        for _, object in ipairs(ScreenGui:GetDescendants()) do AutoTranslateObject(object) end
+        ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
+    end)
+end
+
+local function GetLZNShaderSource(fallbackSource)
+    local url = "https://raw.githubusercontent.com/Iam-LZN/Lezin-idk/refs/heads/main/(Reworked!)%20LZN%20Shaders%20By%20Lezin"
+    local ok, remote = pcall(function()
+        return game:HttpGet(url)
+    end)
+    if ok and type(remote) == "string" and #remote > 100 then
+        local selfLoader = string.find(remote, "local _0x1", 1, true)
+            and string.find(remote, "HttpGet", 1, true)
+            and string.find(remote, "loadstring", 1, true)
+        if not selfLoader then
+            return remote
+        end
+        warn("[LZN Library] O loader remoto atual chama a si mesmo; usando o shader integrado para evitar recursão.")
+    end
+    return fallbackSource
+end
+
+local function CreateLZNTestTab(Window)
+    -- Aba de demonstração dos componentes da library (integrada por padrão).
+    local testTab = Window:CreateTab("TEST", "game")
+    testTab:AddParagraph("LZN Library • Componentes", "Área de demonstração dos componentes disponíveis na biblioteca.")
+    testTab:AddButton({
+        Text = "Botão de exemplo",
+        Icon = "play",
+        Callback = function()
+            Window:NotifyAction("TEST", "Botão funcionando!", "success")
+        end
+    })
+    testTab:AddToggle({
+        Text = "Toggle de exemplo",
+        Default = false,
+        Callback = function(value)
+            print("[LZN TEST] Toggle:", value)
+        end
+    })
+    testTab:AddTextBox({
+        Title = "Textbox de exemplo",
+        Placeholder = "Digite alguma coisa...",
+        Callback = function(value)
+            print("[LZN TEST] Textbox:", value)
+        end
+    })
+    testTab:AddDropdown({
+        Text = "Dropdown simples",
+        Options = {"Opção 1", "Opção 2", "Opção 3"},
+        Default = "Opção 1",
+        Callback = function(value)
+            print("[LZN TEST] Dropdown:", value)
+        end
+    })
+    testTab:AddMultiDropdown({
+        Text = "Multi dropdown",
+        Options = {"Item A", "Item B", "Item C"},
+        Callback = function(values)
+            print("[LZN TEST] Multi dropdown:", values)
+        end
+    })
+    testTab:AddSlider({
+        Text = "Slider de exemplo",
+        Min = 0,
+        Max = 100,
+        Default = 50,
+        Callback = function(value)
+            print("[LZN TEST] Slider:", value)
+        end
+    })
+    testTab:AddColorPicker({
+        Text = "Color pick de exemplo",
+        Default = Color3.fromRGB(255, 196, 0),
+        Callback = function(value)
+            print("[LZN TEST] Color:", value)
+        end
+    })
+    testTab:AddAudioPlayer({})
+    testTab:AddButton({
+        Text = "Abrir popup de exemplo",
+        Icon = "success",
+        Callback = function()
+            local popup = Window:CreatePopup({
+                Title = "Popup de demonstração",
+                Options = {
+                    {Text = "Fechar", Callback = function() end},
+                    {Text = "Confirmar", Callback = function() print("[LZN TEST] Popup confirmado") end}
+                }
+            })
+            popup:Show()
+        end
+    })
+    testTab:AddKeybind({
+        Text = "Keybind de exemplo",
+        Default = Enum.KeyCode.RightShift,
+        Callback = function()
+            print("[LZN TEST] Keybind acionado")
+        end
+    })
+    testTab:AddSearchBox({
+        Text = "Searchbox de exemplo",
+        Placeholder = "Pesquisar..."
+    })
+    testTab:AddDivider()
+    testTab:AddParagraph("Mais componentes", "A library também disponibiliza MultiSelect, dropdowns com ícones, dropdown UMA, InputNumber, ConfirmButton, ProgressBar, List, ButtonWithIcon e BindToggle.")
+
+end
+
 function LZNLib:CreateWindow(options)
     options = options or {}
     local hubName = options.Name or "LZNUltraHub"
@@ -6087,7 +6223,8 @@ end
                     warn("[LZN Library] Este executor não oferece loadstring; LZN shaders não pôde iniciar.")
                     return false
                 end
-                local ok, chunk = pcall(compiler, LZN_SHADER_SOURCE)
+                local shaderSource = GetLZNShaderSource(LZN_SHADER_SOURCE)
+                local ok, chunk = pcall(compiler, shaderSource)
                 if not ok or type(chunk) ~= "function" then
                     warn("[LZN Library] Erro ao compilar shaders: " .. tostring(chunk))
                     return false
@@ -6117,35 +6254,7 @@ end
     SetLZNShadersEnabled(false)
 
     
-    local LocalizationService = game:GetService("LocalizationService")
-    local locale = "en-us"
-    pcall(function() locale = Player.LocaleId end)
-    if type(locale) ~= "string" or locale == "" then
-        pcall(function() locale = LocalizationService.RobloxLocaleId end)
-    end
-    locale = string.lower(tostring(locale or "en-us"))
-    local localePrefix = string.sub(locale, 1, 2)
-    Window.LocaleId = locale
-    Window.Language = localePrefix
-    Window.LanguageName = locale
-    local autoTranslator = nil
-    pcall(function() autoTranslator = LocalizationService:GetTranslatorForPlayerAsync(Player) end)
-    local translated = {}
-    local function AutoTranslateObject(object)
-        if not autoTranslator or not object or not object.Parent then return end
-        if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then return end
-        local original = object.Text
-        if type(original) ~= "string" or original == "" or translated[original] then return end
-        local ok, result = pcall(function() return autoTranslator:Translate(object, original) end)
-        if ok and type(result) == "string" and result ~= "" then
-            translated[original] = result
-            object.Text = result
-        end
-    end
-    task.defer(function()
-        for _, object in ipairs(ScreenGui:GetDescendants()) do AutoTranslateObject(object) end
-        ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
-    end)
+    SetupWindowLocalization(ScreenGui, Player, Window)
 
     
     
@@ -6331,89 +6440,7 @@ end
 
 
     
-    -- Aba de demonstração dos componentes da library (integrada por padrão).
-    local testTab = Window:CreateTab("TEST", "game")
-    testTab:AddParagraph("LZN Library • Componentes", "Área de demonstração dos componentes disponíveis na biblioteca.")
-    testTab:AddButton({
-        Text = "Botão de exemplo",
-        Icon = "play",
-        Callback = function()
-            Window:NotifyAction("TEST", "Botão funcionando!", "success")
-        end
-    })
-    testTab:AddToggle({
-        Text = "Toggle de exemplo",
-        Default = false,
-        Callback = function(value)
-            print("[LZN TEST] Toggle:", value)
-        end
-    })
-    testTab:AddTextBox({
-        Title = "Textbox de exemplo",
-        Placeholder = "Digite alguma coisa...",
-        Callback = function(value)
-            print("[LZN TEST] Textbox:", value)
-        end
-    })
-    testTab:AddDropdown({
-        Text = "Dropdown simples",
-        Options = {"Opção 1", "Opção 2", "Opção 3"},
-        Default = "Opção 1",
-        Callback = function(value)
-            print("[LZN TEST] Dropdown:", value)
-        end
-    })
-    testTab:AddMultiDropdown({
-        Text = "Multi dropdown",
-        Options = {"Item A", "Item B", "Item C"},
-        Callback = function(values)
-            print("[LZN TEST] Multi dropdown:", values)
-        end
-    })
-    testTab:AddSlider({
-        Text = "Slider de exemplo",
-        Min = 0,
-        Max = 100,
-        Default = 50,
-        Callback = function(value)
-            print("[LZN TEST] Slider:", value)
-        end
-    })
-    testTab:AddColorPicker({
-        Text = "Color pick de exemplo",
-        Default = Color3.fromRGB(255, 196, 0),
-        Callback = function(value)
-            print("[LZN TEST] Color:", value)
-        end
-    })
-    testTab:AddAudioPlayer({})
-    testTab:AddButton({
-        Text = "Abrir popup de exemplo",
-        Icon = "success",
-        Callback = function()
-            local popup = Window:CreatePopup({
-                Title = "Popup de demonstração",
-                Options = {
-                    {Text = "Fechar", Callback = function() end},
-                    {Text = "Confirmar", Callback = function() print("[LZN TEST] Popup confirmado") end}
-                }
-            })
-            popup:Show()
-        end
-    })
-    testTab:AddKeybind({
-        Text = "Keybind de exemplo",
-        Default = Enum.KeyCode.RightShift,
-        Callback = function()
-            print("[LZN TEST] Keybind acionado")
-        end
-    })
-    testTab:AddSearchBox({
-        Text = "Searchbox de exemplo",
-        Placeholder = "Pesquisar..."
-    })
-    testTab:AddDivider()
-    testTab:AddParagraph("Mais componentes", "A library também disponibiliza MultiSelect, dropdowns com ícones, dropdown UMA, InputNumber, ConfirmButton, ProgressBar, List, ButtonWithIcon e BindToggle.")
+    CreateLZNTestTab(Window)
 
     CreateOwnerPresentation(Window, LoadBackgroundAsset)
 
