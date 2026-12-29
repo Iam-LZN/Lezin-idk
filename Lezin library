@@ -1,73 +1,3 @@
-
--- Mantém a tradução fora do escopo grande de CreateWindow para evitar
--- o limite de registradores locais do compilador Luau.
-local function SetupAutoTranslation(player, window, screenGui)
-    local localizationService = game:GetService("LocalizationService")
-    local locale = "en-us"
-
-    pcall(function()
-        locale = player.LocaleId
-    end)
-
-    if type(locale) ~= "string" or locale == "" then
-        pcall(function()
-            locale = localizationService.RobloxLocaleId
-        end)
-    end
-
-    locale = string.lower(tostring(locale or "en-us"))
-    window.LocaleId = locale
-    window.Language = string.sub(locale, 1, 2)
-    window.LanguageName = locale
-
-    local translator
-    pcall(function()
-        translator = localizationService:GetTranslatorForPlayerAsync(player)
-    end)
-
-    local translatedTexts = {}
-
-    local function translateObject(object)
-        if not translator or not object or not object.Parent then
-            return
-        end
-
-        if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then
-            return
-        end
-
-        local originalText = object.Text
-        if type(originalText) ~= "string" or originalText == "" or translatedTexts[originalText] then
-            return
-        end
-
-        local ok, result = pcall(function()
-            return translator:Translate(object, originalText)
-        end)
-
-        if ok and type(result) == "string" and result ~= "" then
-            translatedTexts[originalText] = result
-            object.Text = result
-        end
-    end
-
-    task.defer(function()
-        if not screenGui or not screenGui.Parent then
-            return
-        end
-
-        for _, object in ipairs(screenGui:GetDescendants()) do
-            translateObject(object)
-        end
-
-        screenGui.DescendantAdded:Connect(function(object)
-            task.defer(function()
-                translateObject(object)
-            end)
-        end)
-    end)
-end
-
 local LZNLib = {}
 
 local CoreGui = game:GetService("CoreGui")
@@ -394,6 +324,46 @@ local function CreateOwnerPresentation(Window, LoadBackgroundAsset)
             "Creator / Criador",
             "PT-BR 🇧🇷 • library criada por LZN (Lezin)♥️\nEN 🇺🇸 • library by LZN (Lezin)♥️"
         )
+        ownerTab:AddDivider()
+        ownerTab:AddParagraph(
+            "Exemplo de uso da Library",
+            "Exemplo básico de janela, aba, botão e toggle. Use o botão abaixo para copiar."
+        )
+        local usageExample = [=[local Library = loadstring(game:HttpGet("URL_DA_LIBRARY"))()
+local Window = Library:CreateWindow({
+    Name = "MeuHub",
+    Title = "MEU HUB"
+})
+
+local Main = Window:CreateTab("Principal", "home")
+Main:AddButton({
+    Text = "Meu botão",
+    Icon = "play",
+    Callback = function()
+        print("Botão pressionado!")
+    end
+})
+Main:AddToggle({
+    Text = "Meu toggle",
+    Default = false,
+    Callback = function(enabled)
+        print("Toggle:", enabled)
+    end
+})
+Main:AddParagraph("Aviso", "Minha primeira aba usando a LZN Library.")]=]
+        ownerTab:AddButton({
+            Text = "COPIAR EXEMPLO",
+            Icon = "text",
+            Callback = function()
+                local copier = setclipboard or (type(getgenv) == "function" and getgenv().setclipboard)
+                if type(copier) == "function" then
+                    pcall(copier, usageExample)
+                    Window:NotifyAction("Exemplo", "Código copiado", "success")
+                else
+                    Window:NotifyAction("Exemplo", "Cópia indisponível neste ambiente", "warning")
+                end
+            end
+        })
     end)
     if not ownerTabOk then
         warn("[LZN Library] Nao foi possivel criar a aba Owner: " .. tostring(ownerTabErr))
@@ -480,11 +450,6 @@ function LZNLib:CreateWindow(options)
     local oldBlur = Lighting:FindFirstChild(hubName .. "_PopupBlur")
     if oldBlur then
         oldBlur:Destroy()
-    end
-
-    local oldHubBlur = Lighting:FindFirstChild(hubName .. "_HubBackgroundBlur")
-    if oldHubBlur then
-        oldHubBlur:Destroy()
     end
 
     local Window = {}
@@ -1232,20 +1197,6 @@ function LZNLib:CreateWindow(options)
         end
     end)
 
-    local HubBackgroundBlur = Instance.new("BlurEffect")
-    HubBackgroundBlur.Name = hubName .. "_HubBackgroundBlur"
-    HubBackgroundBlur.Size = 0
-    HubBackgroundBlur.Parent = Lighting
-
-    local function SetHubBackgroundBlur(enabled)
-        local targetSize = enabled and 14 or 0
-        TweenService:Create(
-            HubBackgroundBlur,
-            TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            {Size = targetSize}
-        ):Play()
-    end
-
     local PopupBlur = Instance.new("BlurEffect")
     PopupBlur.Name = hubName .. "_PopupBlur"
     PopupBlur.Size = 0
@@ -1331,7 +1282,6 @@ function LZNLib:CreateWindow(options)
 
     local HubOpen = true
     local IsAnimatingHub = false
-    SetHubBackgroundBlur(true)
 
     ToggleHubBtn.MouseButton1Click:Connect(function()
         if IsAnimatingHub then return end
@@ -1341,7 +1291,6 @@ function LZNLib:CreateWindow(options)
 
         if HubOpen then
             MainFrame.Visible = true
-            SetHubBackgroundBlur(true)
             HubScale.Scale = 0.05
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Scale = 1
@@ -1351,7 +1300,6 @@ function LZNLib:CreateWindow(options)
                 IsAnimatingHub = false
             end)
         else
-            SetHubBackgroundBlur(false)
             CloseAllColorPickers()
             local tween = TweenService:Create(HubScale, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
                 Scale = 0.01
@@ -1428,9 +1376,6 @@ function LZNLib:CreateWindow(options)
         end
         if PopupBlur then
             pcall(function() PopupBlur:Destroy() end)
-        end
-        if HubBackgroundBlur then
-            pcall(function() HubBackgroundBlur:Destroy() end)
         end
         if InvGui then
             pcall(function() InvGui:Destroy() end)
@@ -3465,14 +3410,8 @@ function LZNLib:CreateWindow(options)
     ThemeManager:Register("Crimson", {Accent = Color3.fromRGB(255, 65, 90), Background = Color3.fromRGB(20, 8, 13)})
     Window.ThemeManager = ThemeManager
     Window.UIManager = {
-        SetVisible = function(_, value)
-            MainFrame.Visible = value == true
-            SetHubBackgroundBlur(value == true)
-        end,
-        Toggle = function()
-            MainFrame.Visible = not MainFrame.Visible
-            SetHubBackgroundBlur(MainFrame.Visible)
-        end,
+        SetVisible = function(_, value) MainFrame.Visible = value == true end,
+        Toggle = function() MainFrame.Visible = not MainFrame.Visible end,
         SetSize = function(_, size) if typeof(size) == "UDim2" then MainFrame.Size = size end end,
         SetPosition = function(_, position) if typeof(position) == "UDim2" then MainFrame.Position = position end end
     }
@@ -4026,22 +3965,7 @@ function LZNLib:CreateWindow(options)
 
 
         
-        local function addUMACorner(name, asset, anchor, position)
-            local image = Instance.new("ImageLabel")
-            image.Name = name
-            image.BackgroundTransparency = 1
-            image.AnchorPoint = anchor
-            image.Position = position
-            image.Size = UDim2.fromOffset(38, 38)
-            image.Image = "rbxassetid://" .. tostring(asset)
-            image.ScaleType = Enum.ScaleType.Fit
-            image.Active = false
-            image.ZIndex = 60
-            image.Parent = wrapper
-            return image
-        end
-        addUMACorner("UMATopCorner", 108804305478512, Vector2.new(0.5, 0.5), UDim2.new(0, 2, 0, 2))
-        addUMACorner("UMABottomCorner", 131148058397719, Vector2.new(0.5, 0.5), UDim2.new(1, -2, 1, -19))
+        -- Decorative UMA corner images removed; component uses native UI styling.
 
         local gridPanel = Instance.new("Frame")
         gridPanel.Name = "GridPanel"
@@ -6179,7 +6103,7 @@ end
         return true
     end
     local previousContainer = ActiveContainer
-    ActiveContainer = PlayerPage
+    ActiveContainer = GamePage
     shaderToggle = Window:AddToggle({
         Text = "LZN shaders",
         Icon = "success",
@@ -6193,13 +6117,40 @@ end
     SetLZNShadersEnabled(false)
 
     
-    SetupAutoTranslation(Player, Window, ScreenGui)
+    local LocalizationService = game:GetService("LocalizationService")
+    local locale = "en-us"
+    pcall(function() locale = Player.LocaleId end)
+    if type(locale) ~= "string" or locale == "" then
+        pcall(function() locale = LocalizationService.RobloxLocaleId end)
+    end
+    locale = string.lower(tostring(locale or "en-us"))
+    local localePrefix = string.sub(locale, 1, 2)
+    Window.LocaleId = locale
+    Window.Language = localePrefix
+    Window.LanguageName = locale
+    local autoTranslator = nil
+    pcall(function() autoTranslator = LocalizationService:GetTranslatorForPlayerAsync(Player) end)
+    local translated = {}
+    local function AutoTranslateObject(object)
+        if not autoTranslator or not object or not object.Parent then return end
+        if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then return end
+        local original = object.Text
+        if type(original) ~= "string" or original == "" or translated[original] then return end
+        local ok, result = pcall(function() return autoTranslator:Translate(object, original) end)
+        if ok and type(result) == "string" and result ~= "" then
+            translated[original] = result
+            object.Text = result
+        end
+    end
+    task.defer(function()
+        for _, object in ipairs(ScreenGui:GetDescendants()) do AutoTranslateObject(object) end
+        ScreenGui.DescendantAdded:Connect(function(object) task.defer(function() AutoTranslateObject(object) end) end)
+    end)
 
     
     
         if false then
         MainFrame.Visible = false
-        SetHubBackgroundBlur(false)
         ToggleHubBtn.Visible = false
         task.spawn(function()
             HubOpen = true
@@ -6362,7 +6313,6 @@ end
             if overlay and overlay.Parent then overlay:Destroy() end
             if ScreenGui and ScreenGui.Parent then
                 MainFrame.Visible = true
-                SetHubBackgroundBlur(true)
                 ToggleHubBtn.Visible = true
                 HubOpen = true
                 HubScale.Scale = 0.72
@@ -6375,13 +6325,96 @@ end
 
     else
         MainFrame.Visible = true
-        SetHubBackgroundBlur(true)
         ToggleHubBtn.Visible = true
         HubOpen = true
     end
 
 
     
+    -- Aba de demonstração dos componentes da library (integrada por padrão).
+    local testTab = Window:CreateTab("TEST", "game")
+    testTab:AddParagraph("LZN Library • Componentes", "Área de demonstração dos componentes disponíveis na biblioteca.")
+    testTab:AddButton({
+        Text = "Botão de exemplo",
+        Icon = "play",
+        Callback = function()
+            Window:NotifyAction("TEST", "Botão funcionando!", "success")
+        end
+    })
+    testTab:AddToggle({
+        Text = "Toggle de exemplo",
+        Default = false,
+        Callback = function(value)
+            print("[LZN TEST] Toggle:", value)
+        end
+    })
+    testTab:AddTextBox({
+        Title = "Textbox de exemplo",
+        Placeholder = "Digite alguma coisa...",
+        Callback = function(value)
+            print("[LZN TEST] Textbox:", value)
+        end
+    })
+    testTab:AddDropdown({
+        Text = "Dropdown simples",
+        Options = {"Opção 1", "Opção 2", "Opção 3"},
+        Default = "Opção 1",
+        Callback = function(value)
+            print("[LZN TEST] Dropdown:", value)
+        end
+    })
+    testTab:AddMultiDropdown({
+        Text = "Multi dropdown",
+        Options = {"Item A", "Item B", "Item C"},
+        Callback = function(values)
+            print("[LZN TEST] Multi dropdown:", values)
+        end
+    })
+    testTab:AddSlider({
+        Text = "Slider de exemplo",
+        Min = 0,
+        Max = 100,
+        Default = 50,
+        Callback = function(value)
+            print("[LZN TEST] Slider:", value)
+        end
+    })
+    testTab:AddColorPicker({
+        Text = "Color pick de exemplo",
+        Default = Color3.fromRGB(255, 196, 0),
+        Callback = function(value)
+            print("[LZN TEST] Color:", value)
+        end
+    })
+    testTab:AddAudioPlayer({})
+    testTab:AddButton({
+        Text = "Abrir popup de exemplo",
+        Icon = "success",
+        Callback = function()
+            local popup = Window:CreatePopup({
+                Title = "Popup de demonstração",
+                Options = {
+                    {Text = "Fechar", Callback = function() end},
+                    {Text = "Confirmar", Callback = function() print("[LZN TEST] Popup confirmado") end}
+                }
+            })
+            popup:Show()
+        end
+    })
+    testTab:AddKeybind({
+        Text = "Keybind de exemplo",
+        Default = Enum.KeyCode.RightShift,
+        Callback = function()
+            print("[LZN TEST] Keybind acionado")
+        end
+    })
+    testTab:AddSearchBox({
+        Text = "Searchbox de exemplo",
+        Placeholder = "Pesquisar..."
+    })
+    testTab:AddDivider()
+    testTab:AddParagraph("Mais componentes", "A library também disponibiliza MultiSelect, dropdowns com ícones, dropdown UMA, InputNumber, ConfirmButton, ProgressBar, List, ButtonWithIcon e BindToggle.")
+
     CreateOwnerPresentation(Window, LoadBackgroundAsset)
 
     UpdateHubHeight()
